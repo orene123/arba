@@ -81,4 +81,4 @@ export interface ValidationIssue {
 export const GROUP_SIZE = 4;
 export const GROUP_COUNT = 4;
 export const BOARD_WORD_COUNT = 16;
-export const MAX_MISTAKES = 4;
+export const MAX_MISTAKES = 3;

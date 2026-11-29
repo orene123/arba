@@ -26,10 +26,10 @@ import { cx, escapeHtml } from './utils.ts';
 import { formatWeeks, getCurrentWeeklyStreak, isWeeklyStreakAtRisk } from './weeklyStreak.ts';
 
 const TIER_CLASS: Record<GroupTier, string> = {
-  1: 'tier-gold',
-  2: 'tier-emerald',
-  3: 'tier-blue',
-  4: 'tier-plum',
+  1: 'layer-1',
+  2: 'layer-2',
+  3: 'layer-3',
+  4: 'layer-4',
 };
 
 const TIER_LABEL: Record<GroupTier, string> = {
@@ -113,10 +113,10 @@ function renderLibrary(state: AppState, now: Date): string {
       <article class="weekly-hero">
         <div class="weekly-art" aria-hidden="true">
           <div class="mini-grid">
-            <span class="m gold"></span><span class="m gold"></span><span class="m blue"></span><span class="m plum"></span>
-            <span class="m emerald"></span><span class="m blue"></span><span class="m gold"></span><span class="m emerald"></span>
-            <span class="m plum"></span><span class="m emerald"></span><span class="m plum"></span><span class="m blue"></span>
-            <span class="m blue"></span><span class="m plum"></span><span class="m gold"></span><span class="m emerald"></span>
+            <span class="m l1"></span><span class="m l1"></span><span class="m l3"></span><span class="m l4"></span>
+            <span class="m l2"></span><span class="m l3"></span><span class="m l1"></span><span class="m l2"></span>
+            <span class="m l4"></span><span class="m l2"></span><span class="m l4"></span><span class="m l3"></span>
+            <span class="m l3"></span><span class="m l4"></span><span class="m l1"></span><span class="m l2"></span>
           </div>
         </div>
 
@@ -128,7 +128,7 @@ function renderLibrary(state: AppState, now: Date): string {
             ${currentStreak > 0 ? `<span class="streak-tag">רצף: ${escapeHtml(formatWeeks(currentStreak))}</span>` : ''}
           </div>
           <h1>${escapeHtml(weekly.title)}</h1>
-          <p class="weekly-lead">16 מילים בעברית, 4 קבוצות סמויות של 4 מילים — ורק 4 טעויות מותרות. חידה חדשה בכל יום ראשון.</p>
+          <p class="weekly-lead">16 מילים בעברית, 4 שכבות סמויות של 4 מילים, ו־3 טעויות מותרות. חידה חדשה בכל יום ראשון.</p>
           ${streakAtRisk ? '<p class="streak-nudge">פתרו את חידת השבוע כדי לשמור על הרצף השבועי שלכם.</p>' : ''}
 
           <div class="action-row">
@@ -236,7 +236,7 @@ function renderPlayView(
         <header class="board-header">
           <span class="board-kicker">${escapeHtml(boardKicker)}</span>
           <h2>${escapeHtml(board.title)}</h2>
-          <p class="board-instruction">מצאו ארבע קבוצות של ארבע מילים הקשורות זו לזו.</p>
+          <p class="board-instruction">גלו את ארבע השכבות: בכל אחת ארבע מילים עם מכנה משותף.</p>
         </header>
 
         ${state.toast
@@ -410,8 +410,9 @@ function renderHelp(): string {
         <li>על הלוח מופיעות <strong>16 מילים</strong> שמתחלקות בדיוק לארבע קבוצות של ארבע מילים.</li>
         <li>בחרו 4 מילים שיש ביניהן מכנה משותף (עולם משמעות, צירוף עברי, שורש, ניקוד, שירה ועוד) ולחצו <strong>בדוק</strong>.</li>
         <li>זהירות ממלכודות: לפעמים מילה אחת נראית שייכת לשתי קבוצות שונות — אבל יש רק חלוקה אחת שלמה לכל הלוח.</li>
-        <li>אם 3 מילים נכונות ורק אחת לא שייכת, תקבלו רמז <strong>"כמעט!"</strong>.</li>
-        <li>מותרות עד <strong>4 טעויות</strong> בלוח. בכל יום ראשון נפתחת חידת שבוע חדשה.</li>
+        <li>הקבוצות הן <strong>ארבע שכבות</strong>: מהשכבה הבהירה (הקלה) ועד הכהה ביותר (הקשה).</li>
+        <li>אם שלוש מהמילים שבחרתם שייכות לאותה שכבה, נגלה לכם שאחת מהן <strong>תועה</strong>.</li>
+        <li>מותרות עד <strong>3 טעויות</strong> בלוח. בכל יום ראשון נפתחת חידת שבוע חדשה.</li>
       </ul>
       <div class="action-row" style="margin-top: 22px;">
         <button class="btn btn-gold" data-action="nav-library" type="button">בואו לשחק ←</button>

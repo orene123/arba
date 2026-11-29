@@ -15,10 +15,10 @@ import {
 const firstBoard = LIBRARY_BOARDS[0]!;
 
 describe('engine', () => {
-  it('starts a board with 16 shuffled words and 4 mistakes', () => {
+  it('starts a board with 16 shuffled words and 3 mistakes', () => {
     const session = createBoardSession(firstBoard);
     assert.equal(session.remainingWords.length, 16);
-    assert.equal(session.mistakesLeft, 4);
+    assert.equal(session.mistakesLeft, 3);
     assert.equal(session.status, 'playing');
   });
 
@@ -46,19 +46,18 @@ describe('engine', () => {
 
     const firstTry = submitSelection(firstBoard, session);
     assert.equal(firstTry.outcome.kind, 'one-away');
-    assert.equal(firstTry.session.mistakesLeft, 3);
+    assert.equal(firstTry.session.mistakesLeft, 2);
 
     // Submitting the exact same 4 words again must not cost another mistake.
     const dupTry = submitSelection(firstBoard, firstTry.session);
     assert.equal(dupTry.outcome.kind, 'duplicate');
-    assert.equal(dupTry.session.mistakesLeft, 3);
+    assert.equal(dupTry.session.mistakesLeft, 2);
 
-    // Exhaust remaining 3 mistakes with distinct wrong guesses.
+    // Exhaust the remaining 2 mistakes with distinct wrong guesses.
     session = clearSelection(firstTry.session);
     const badCombos = [
       [g1[0], g1[1], g2[0], g2[1]],
       [g1[0], g1[1], g2[1], g2[2]],
-      [g1[0], g1[1], g2[2], g2[3]],
     ];
     for (const combo of badCombos) {
       session = clearSelection(session);

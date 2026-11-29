@@ -53,7 +53,7 @@ describe('persistence', () => {
 
     assert.deepEqual(normalized.completedBoardIds, ['a']);
     assert.deepEqual(normalized.activeSession?.selectedWords, []);
-    assert.equal(normalized.activeSession?.mistakesLeft, 4);
+    assert.equal(normalized.activeSession?.mistakesLeft, 3);
     assert.equal(normalized.activeSession?.status, 'playing');
     assert.equal(normalized.weeklyStreak.count, 0);
   });

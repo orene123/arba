@@ -54,7 +54,7 @@ describe('render', () => {
     assert.equal(html.includes(board.groups[0].words[0]), true);
   });
 
-  it('renders spoiler-free 4x4 emoji share grid when a board is won', () => {
+  it('renders a spoiler-free Hebrew-letter share grid when a board is won', () => {
     const board = WEEKLY_BOARDS[0]!;
     let session = createBoardSession(board);
     for (const group of board.groups) {
@@ -65,10 +65,11 @@ describe('render', () => {
     }
 
     const shareText = buildShareText(board, session);
-    assert.match(shareText, /🟨🟨🟨🟨/);
-    assert.match(shareText, /🟩🟩🟩🟩/);
-    assert.match(shareText, /🟦🟦🟦🟦/);
-    assert.match(shareText, /🟪🟪🟪🟪/);
+    assert.match(shareText, /א א א א/);
+    assert.match(shareText, /ב ב ב ב/);
+    assert.match(shareText, /ג ג ג ג/);
+    assert.match(shareText, /ד ד ד ד/);
+    assert.equal(/[🟨🟩🟦🟪]/u.test(shareText), false);
     assert.equal(shareText.includes(board.groups[0].title), false);
     assert.match(buildWhatsAppShareUrl(shareText), /^https:\/\/wa\.me\/\?text=/);
 

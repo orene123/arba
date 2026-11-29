@@ -20,14 +20,16 @@
   --emerald: #0fa371;
   --emerald-deep: #0b6e4d;
   --coral: #d94c3d;
-  --tier1-bg: #f9df8b;
-  --tier1-ink: #3d2c00;
-  --tier2-bg: #b5ebd6;
-  --tier2-ink: #0b4a35;
-  --tier3-bg: #b8ddf5;
-  --tier3-ink: #0f3a59;
-  --tier4-bg: #dcc7f5;
-  --tier4-ink: #381863;
+  /* Groups are "layers of ink": one blue that deepens with difficulty,
+     ending in the press's navy with gold lettering. */
+  --tier1-bg: #e3eef6;
+  --tier1-ink: #12344f;
+  --tier2-bg: #a9d1ee;
+  --tier2-ink: #0f3a59;
+  --tier3-bg: #1b6fa0;
+  --tier3-ink: #ffffff;
+  --tier4-bg: #12344f;
+  --tier4-ink: #f2b01e;
   --font-display: "Frank Ruhl Libre", Georgia, serif;
   --font-ui: "Assistant", "Segoe UI", sans-serif;
 }
@@ -317,10 +319,10 @@ a {
   display: block;
 }
 
-.mini-grid .gold { background: var(--tier1-bg); }
-.mini-grid .emerald { background: var(--tier2-bg); }
-.mini-grid .blue { background: var(--tier3-bg); }
-.mini-grid .plum { background: var(--tier4-bg); }
+.mini-grid .l1 { background: var(--tier1-bg); }
+.mini-grid .l2 { background: var(--tier2-bg); }
+.mini-grid .l3 { background: var(--tier3-bg); }
+.mini-grid .l4 { background: var(--tier4-bg); }
 
 .weekly-copy {
   display: grid;
@@ -653,10 +655,10 @@ a {
   animation: solvedPop 240ms ease-out;
 }
 
-.solved-row.tier-gold { background: var(--tier1-bg); color: var(--tier1-ink); }
-.solved-row.tier-emerald { background: var(--tier2-bg); color: var(--tier2-ink); }
-.solved-row.tier-blue { background: var(--tier3-bg); color: var(--tier3-ink); }
-.solved-row.tier-plum { background: var(--tier4-bg); color: var(--tier4-ink); }
+.solved-row.layer-1 { background: var(--tier1-bg); color: var(--tier1-ink); }
+.solved-row.layer-2 { background: var(--tier2-bg); color: var(--tier2-ink); }
+.solved-row.layer-3 { background: var(--tier3-bg); color: var(--tier3-ink); }
+.solved-row.layer-4 { background: var(--tier4-bg); color: var(--tier4-ink); }
 
 .solved-row.was-missed {
   opacity: 0.88;

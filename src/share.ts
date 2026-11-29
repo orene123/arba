@@ -1,11 +1,12 @@
 import { getPublisherConfig, resolveShareUrl } from './config/publisher.ts';
-import type { BoardDefinition, BoardSession, GroupTier } from './types.ts';
+import { MAX_MISTAKES, type BoardDefinition, type BoardSession, type GroupTier } from './types.ts';
 
-const TIER_EMOJI: Record<GroupTier, string> = {
-  1: '🟨',
-  2: '🟩',
-  3: '🟦',
-  4: '🟪',
+/** Each guess is shared as four Hebrew letters: the layer (א lightest, ד deepest) of each word. */
+const TIER_LETTER: Record<GroupTier, string> = {
+  1: 'א',
+  2: 'ב',
+  3: 'ג',
+  4: 'ד',
 };
 
 export function buildShareText(board: BoardDefinition, session: BoardSession): string {
@@ -15,17 +16,17 @@ export function buildShareText(board: BoardDefinition, session: BoardSession): s
     : `ארבע על ארבע · חידה ${board.order}: "${board.title}"`;
 
   const gridLines = session.guesses.map((guess) =>
-    guess.tiers.map((tier) => TIER_EMOJI[tier]).join(''),
+    guess.tiers.map((tier) => TIER_LETTER[tier]).join(' '),
   );
 
-  const mistakesUsed = 4 - session.mistakesLeft;
+  const mistakesUsed = MAX_MISTAKES - session.mistakesLeft;
   const summaryLine = session.status === 'won'
     ? mistakesUsed === 0
       ? 'פיצחתי בלי אף טעות!'
       : mistakesUsed === 1
         ? 'פיצחתי עם טעות אחת.'
         : `פיצחתי עם ${mistakesUsed} טעויות.`
-    : `פיצחתי ${session.solvedGroupIds.length} מתוך 4 קבוצות.`;
+    : `פיצחתי ${session.solvedGroupIds.length} מתוך 4 שכבות.`;
 
   const lines = [titleLine, ...gridLines, summaryLine];
   const url = resolveShareUrl(config, Boolean(board.isWeekly));

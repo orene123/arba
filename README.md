@@ -1,4 +1,4 @@
-# ארבע על ארבע (Arba)
+# ארבע כפול ארבע (Arba)
 
 Hebrew literary & linguistic 4×4 word-grouping game for **ביטאון שירה** (`https://games.poetry.co.il/arba/`).
 

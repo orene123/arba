@@ -12,8 +12,8 @@ const TIER_LETTER: Record<GroupTier, string> = {
 export function buildShareText(board: BoardDefinition, session: BoardSession): string {
   const config = getPublisherConfig();
   const titleLine = board.isWeekly
-    ? `ארבע על ארבע · ${board.publishDateLabel ?? 'חידת השבוע'}: "${board.title}"`
-    : `ארבע על ארבע · חידה ${board.order}: "${board.title}"`;
+    ? `ארבע כפול ארבע · ${board.publishDateLabel ?? 'חידת השבוע'}: "${board.title}"`
+    : `ארבע כפול ארבע · חידה ${board.order}: "${board.title}"`;
 
   const gridLines = session.guesses.map((guess) =>
     guess.tiers.map((tier) => TIER_LETTER[tier]).join(' '),

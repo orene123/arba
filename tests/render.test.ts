@@ -21,7 +21,7 @@ describe('render', () => {
     };
 
     const html = renderApp(state, NOV_29);
-    assert.match(html, /ארבע על ארבע/);
+    assert.match(html, /ארבע כפול ארבע/);
     assert.match(html, /חידת השבוע #1/);
     assert.match(html, /ספריית החידות/);
     assert.match(html, /ביטאון שירה/);
@@ -106,6 +106,6 @@ describe('render', () => {
       },
       NOV_29,
     );
-    assert.match(html, /איך משחקים בארבע על ארבע/);
+    assert.match(html, /איך משחקים בארבע כפול ארבע/);
   });
 });

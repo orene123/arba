@@ -5,7 +5,7 @@ import type { HtmlTagDescriptor, Plugin, UserConfig } from 'vite';
 const localCacheRoot = process.env.LOCALAPPDATA ?? process.env.TEMP ?? '.';
 
 const OG_IMAGE_FILE = 'og-image.png';
-const OG_IMAGE_ALT = 'ארבע על ארבע — משחק קשרים עברי של ביטאון שירה';
+const OG_IMAGE_ALT = 'ארבע כפול ארבע — משחק קשרים עברי של ביטאון שירה';
 
 function socialMetaPlugin(publicUrl: string): Plugin {
   const base = publicUrl ? (publicUrl.endsWith('/') ? publicUrl : `${publicUrl}/`) : '';

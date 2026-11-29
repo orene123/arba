@@ -100,7 +100,7 @@ function renderHeader(state: AppState): string {
           ${getLogoMarkup(46)}
           <span class="brand-text">
             <span class="brand-press">${escapeHtml(config.pressName)}</span>
-            <strong>ארבע על ארבע</strong>
+            <strong>ארבע כפול ארבע</strong>
           </span>
         </button>
       </div>
@@ -486,7 +486,7 @@ function renderHelp(): string {
   return `
     <section class="help-panel">
       <span class="board-kicker">ב־30 שניות</span>
-      <h2>איך משחקים בארבע על ארבע</h2>
+      <h2>איך משחקים בארבע כפול ארבע</h2>
       <ul class="help-list">
         <li>על הלוח מופיעות <strong>16 מילים</strong> שמתחלקות בדיוק לארבע קבוצות של ארבע מילים.</li>
         <li>בחרו 4 מילים שיש ביניהן מכנה משותף (עולם משמעות, צירוף עברי, שורש, ניקוד, שירה ועוד) ולחצו <strong>בדוק</strong>.</li>

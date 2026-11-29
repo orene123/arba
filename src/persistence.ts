@@ -1,6 +1,7 @@
 import { LIBRARY_BOARDS } from './content/boards.ts';
 import { getActiveWeeklyBoard, getIsraelDateKey } from './content/weekly.ts';
 import { createDefaultProgress } from './engine.ts';
+import { currentTime, IS_DRAFT_PREVIEW, storageKey } from './draftPreview.ts';
 import { publishGameStatus } from './gameStatus.ts';
 import {
   MAX_MISTAKES,
@@ -20,7 +21,7 @@ interface StorageLike {
   removeItem(key: string): void;
 }
 
-const PROGRESS_KEY = 'arba.progress.v1';
+const PROGRESS_KEY = storageKey('arba.progress.v1');
 
 export function loadProgress(storage: StorageLike | null = resolveStorage()): GameProgress {
   if (!storage) return createDefaultProgress();
@@ -54,8 +55,10 @@ export function saveProgress(
 export function publishHubStatus(
   progress: GameProgress,
   storage: StorageLike | null = resolveStorage(),
-  now: Date = new Date(),
+  now: Date = currentTime(),
 ): void {
+  // The test build never writes to the hub: its progress is not real play.
+  if (IS_DRAFT_PREVIEW) return;
   const live = getActiveWeeklyBoard(now);
   const liveIssue = live.issueNumber ?? 0;
   publishGameStatus(GAME_ID, {

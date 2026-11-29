@@ -1,4 +1,5 @@
-const MUTE_KEY = 'arba.muted.v1';
+import { storageKey } from './draftPreview.ts';
+const MUTE_KEY = storageKey('arba.muted.v1');
 const GROUP_NOTES = [523.25, 659.25, 783.99, 1046.5];
 
 let audioCtx: AudioContext | null = null;

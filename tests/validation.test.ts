@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { LIBRARY_BOARDS } from '../src/content/boards.ts';
 import { WEEKLY_BOARDS } from '../src/content/weekly.ts';
+import { DRAFT_WEEKLY_BOARDS } from '../src/content/weekly-drafts.ts';
 import { validateLibraryBoards, validateWeeklyBoards } from '../src/validation.ts';
 
 describe('validation', () => {
@@ -11,6 +12,10 @@ describe('validation', () => {
 
   it('accepts all authored weekly boards', () => {
     assert.deepEqual(validateWeeklyBoards(WEEKLY_BOARDS, LIBRARY_BOARDS), []);
+  });
+
+  it('accepts the draft boards as a continuation of the schedule', () => {
+    assert.deepEqual(validateWeeklyBoards([...WEEKLY_BOARDS, ...DRAFT_WEEKLY_BOARDS], LIBRARY_BOARDS), []);
   });
 
   it('rejects a weekly board scheduled on a non-Sunday', () => {

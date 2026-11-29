@@ -1,3 +1,4 @@
+import { currentTime } from './draftPreview.ts';
 import './style.css';
 import { getActiveWeeklyBoard } from './content/weekly.ts';
 import {
@@ -36,7 +37,7 @@ document.addEventListener('click', handleClick);
 window.addEventListener('keydown', handleKeyDown);
 
 function initializeState(): AppState {
-  const now = new Date();
+  const now = currentTime();
   const progress = loadProgress();
 
   if (isWeeklyDeepLink()) {
@@ -90,6 +91,17 @@ function handleClick(event: MouseEvent): void {
   const action = target?.dataset.action;
   if (!action) return;
 
+  if (action === 'test-reset') {
+    try {
+      for (const key of Object.keys(window.localStorage)) {
+        if (key.startsWith('test-build.')) window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Storage blocked: nothing to reset.
+    }
+    window.location.reload();
+    return;
+  }
   if (action === 'toggle-sound') {
     toggleSoundMuted();
   } else if (action === 'nav-library') {

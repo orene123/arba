@@ -53,6 +53,14 @@ function readEnvValue(key: string, mode: string): string {
   return '';
 }
 
+/** Keeps the draft test build out of search engines. */
+function noIndexPlugin(): Plugin {
+  return {
+    name: 'no-index',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' }],
+  };
+}
+
 function basePathFrom(publicUrl: string): string {
   if (!publicUrl) return '/';
   const pathname = new URL(publicUrl).pathname;
@@ -64,7 +72,10 @@ export default ({ command, mode, isPreview }: { command: string; mode: string; i
 
   return {
     base: command === 'build' || isPreview ? basePathFrom(publicUrl) : '/',
-    plugins: [socialMetaPlugin(publicUrl)],
+    plugins: [socialMetaPlugin(publicUrl), ...(mode === 'drafts' ? [noIndexPlugin()] : [])],
+    // The draft test build (`--mode drafts`) includes unpublished drafts; every
+    // other build compiles this to false so the drafts are dropped entirely.
+    define: { __DRAFT_PREVIEW__: JSON.stringify(mode === 'drafts') },
     cacheDir: path.join(localCacheRoot, 'arba', 'vite-cache'),
     server: {
       port: 5178,

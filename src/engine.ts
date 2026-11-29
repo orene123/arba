@@ -1,3 +1,4 @@
+import { currentTime } from './draftPreview.ts';
 import { BOARD_BY_ID, LIBRARY_BOARDS } from './content/boards.ts';
 import { WEEKLY_BY_ID, getActiveWeeklyBoard, getPublishedWeeklyBoards } from './content/weekly.ts';
 import {
@@ -23,7 +24,7 @@ export function createDefaultProgress(): GameProgress {
   };
 }
 
-export function getBoardById(boardId: string, now: Date = new Date()): BoardDefinition | null {
+export function getBoardById(boardId: string, now: Date = currentTime()): BoardDefinition | null {
   const library = BOARD_BY_ID.get(boardId);
   if (library) return library;
   const weekly = WEEKLY_BY_ID.get(boardId);
@@ -185,7 +186,7 @@ export function submitSelection(
 export function markBoardCompleted(
   progress: GameProgress,
   board: BoardDefinition,
-  now: Date = new Date(),
+  now: Date = currentTime(),
 ): GameProgress {
   const completedBoardIds = progress.completedBoardIds.includes(board.id)
     ? progress.completedBoardIds

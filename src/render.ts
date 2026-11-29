@@ -1,6 +1,8 @@
 import { getPublisherConfig } from './config/publisher.ts';
 import { LIBRARY_BOARDS } from './content/boards.ts';
 import {
+  WEEKLY_BOARDS,
+  getIsraelDateKey,
   formatNextSundayCountdown,
   getActiveWeeklyBoard,
   getArchiveWeeklyBoards,
@@ -24,6 +26,7 @@ import {
   type GroupTier,
   type WordGroup,
 } from './types.ts';
+import { currentTime, getPreviewDateKey, IS_DRAFT_PREVIEW } from './draftPreview.ts';
 import { cx, escapeHtml } from './utils.ts';
 import { formatWeeks, getCurrentWeeklyStreak, isWeeklyStreakAtRisk } from './weeklyStreak.ts';
 
@@ -41,8 +44,9 @@ const TIER_LABEL: Record<GroupTier, string> = {
   4: 'שכבה רביעית',
 };
 
-export function renderApp(state: AppState, now: Date = new Date()): string {
+export function renderApp(state: AppState, now: Date = currentTime()): string {
   return `
+    ${IS_DRAFT_PREVIEW ? renderTestBar() : ''}
     <div class="app-shell">
       ${renderHeader(state)}
       <main class="main-layout">
@@ -56,6 +60,30 @@ function getLogoMarkup(size: number): string {
   const baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   const src = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}bitaon-logo.png`;
   return `<img class="bitaon-logo" src="${escapeHtml(src)}" alt="ביטאון שירה" width="${size}" height="${size}" />`;
+}
+
+/** Test build only: which date is simulated, and a switch to each scheduled Sunday. */
+function renderTestBar(): string {
+  const chosen = getPreviewDateKey();
+  const shown = chosen ?? getIsraelDateKey(new Date());
+  const label = (date: string) => {
+    const [, month, day] = date.split('-');
+    return `${Number(day)}.${Number(month)}`;
+  };
+  return `
+    <aside class="test-bar" role="note">
+      <strong>גרסת בדיקה</strong>
+      <span>כוללת טיוטות שלא פורסמו. ההתקדמות כאן נפרדת מהמשחק האמיתי.</span>
+      <span class="test-bar-date">התאריך המדומה: ${escapeHtml(label(shown))}${chosen ? '' : ' (היום)'}</span>
+      <nav class="test-bar-dates" aria-label="מעבר לתאריך">
+        ${WEEKLY_BOARDS.map((board) => {
+          const date = board.publishAt ?? '';
+          return `<a class="${cx('test-date', date === shown && 'is-current')}" href="?date=${date}&amp;mode=weekly">#${board.issueNumber ?? ''} · ${escapeHtml(label(date))}</a>`;
+        }).join('')}
+        <button class="test-reset" data-action="test-reset" type="button">איפוס התקדמות הבדיקה</button>
+      </nav>
+    </aside>
+  `;
 }
 
 function renderHeader(state: AppState): string {

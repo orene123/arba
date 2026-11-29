@@ -17,3 +17,7 @@ declare module 'node:assert/strict' {
   };
   export default assert;
 }
+
+declare module 'node:fs' {
+  export function writeFileSync(path: string, data: string): void;
+}

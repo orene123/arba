@@ -12,6 +12,7 @@
     "og:render": "node scripts/render-og-image.mjs",
     "package": "npm run build && node scripts/package-release.mjs",
     "build:test": "node scripts/run-local-cli.mjs tsc -p tsconfig.json && node scripts/run-local-cli.mjs vite build --mode drafts",
+    "review:rule-bonus": "node --import ./scripts/register-ts-loader.mjs scripts/rule-bonus-review.ts",
     "package:test": "npm run build:test && node scripts/package-release.mjs arba-test"
   },
   "devDependencies": {

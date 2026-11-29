@@ -16,6 +16,26 @@ export interface PublisherConfig {
   publishingLabel: string;
   publishingUrl: string;
   gamePublicUrl: string;
+  /** The other weekly game, offered after this one's weekly is done. */
+  sisterGame: { id: string; title: string; weeklyUrl: string };
+}
+
+/**
+ * Tags links that leave the games with UTM parameters, so the press can see in
+ * its site analytics which game sent each visitor. (Mailchimp's hosted signup
+ * form ignores them unless the form has matching hidden fields.)
+ */
+export function withUtm(url: string, campaign: string, content: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('utm_source', 'games.poetry.co.il');
+    parsed.searchParams.set('utm_medium', 'game');
+    parsed.searchParams.set('utm_campaign', campaign);
+    parsed.searchParams.set('utm_content', content);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
 }
 
 function readEnv(key: string): string {
@@ -43,12 +63,13 @@ export function getPublisherConfig(): PublisherConfig {
       'ביטאון שירה היא הוצאה לאור לשירה עברית המלווה משוררות ומשוררים בדרך לספר שלם — ולצידה כתב העת השבועי והניוזלטר שלנו.',
     hubUrl,
     magazineLabel: 'לכתב העת השבועי',
-    magazineUrl,
+    magazineUrl: withUtm(magazineUrl, 'arba', 'magazine'),
     newsletterLabel: 'לניוזלטר השבועי',
-    newsletterUrl,
+    newsletterUrl: withUtm(newsletterUrl, 'arba', 'newsletter'),
     publishingLabel: 'להוצאה לאור',
-    publishingUrl,
+    publishingUrl: withUtm(publishingUrl, 'arba', 'publishing'),
     gamePublicUrl,
+    sisterGame: { id: 'find-the-rule', title: 'מצא את הכלל', weeklyUrl: '/find-the-rule/?mode=weekly' },
   };
 }
 

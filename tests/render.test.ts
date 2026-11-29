@@ -85,8 +85,12 @@ describe('render', () => {
       NOV_29,
     );
 
-    assert.match(html, /כל ארבע הקבוצות פוצחו/);
+    assert.match(html, /כל ארבע השכבות פוצחו/);
     assert.match(html, /שיתוף בוואטסאפ/);
+    // After the weekly: the other weekly game and a newsletter button.
+    assert.match(html, /href="\/find-the-rule\/\?mode=weekly"/);
+    assert.match(html, /שלחו לי את החידה הבאה/);
+    assert.match(html, /utm_campaign=arba/);
     assert.equal(html.includes(board.groups[3].title), true);
   });
 

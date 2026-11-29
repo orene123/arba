@@ -1,4 +1,7 @@
+import { LIBRARY_BOARDS } from './content/boards.ts';
+import { getActiveWeeklyBoard, getIsraelDateKey } from './content/weekly.ts';
 import { createDefaultProgress } from './engine.ts';
+import { publishGameStatus } from './gameStatus.ts';
 import {
   MAX_MISTAKES,
   type BoardSession,
@@ -7,7 +10,9 @@ import {
   type GuessRecord,
   type WeeklyStreak,
 } from './types.ts';
-import { createEmptyWeeklyStreak } from './weeklyStreak.ts';
+import { createEmptyWeeklyStreak, getCurrentWeeklyStreak } from './weeklyStreak.ts';
+
+export const GAME_ID = 'arba';
 
 interface StorageLike {
   getItem(key: string): string | null;
@@ -41,7 +46,26 @@ export function saveProgress(
   } catch {
     // Keep runtime state even if storage is unavailable.
   }
+  publishHubStatus(normalized, storage);
   return normalized;
+}
+
+/** Writes this game's summary for the games hub (see gameStatus.ts). */
+export function publishHubStatus(
+  progress: GameProgress,
+  storage: StorageLike | null = resolveStorage(),
+  now: Date = new Date(),
+): void {
+  const live = getActiveWeeklyBoard(now);
+  const liveIssue = live.issueNumber ?? 0;
+  publishGameStatus(GAME_ID, {
+    liveIssue,
+    liveSolved: progress.completedBoardIds.includes(live.id),
+    librarySolved: LIBRARY_BOARDS.filter((board) => progress.completedBoardIds.includes(board.id)).length,
+    libraryTotal: LIBRARY_BOARDS.length,
+    streak: getCurrentWeeklyStreak(progress.weeklyStreak, liveIssue),
+    updatedOn: getIsraelDateKey(now),
+  }, storage);
 }
 
 export function clearProgress(storage: StorageLike | null = resolveStorage()): GameProgress {

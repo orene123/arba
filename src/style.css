@@ -848,6 +848,28 @@ a {
   color: var(--ink-soft);
 }
 
+.weekly-countdown-box .countdown-signup {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.sister-game {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--deep);
+  color: white;
+}
+
+.sister-game p {
+  margin: 0;
+}
+
+.sister-game .btn {
+  justify-self: start;
+}
+
 /* ---------- Ecosystem Card (Publishing House First) ---------- */
 
 .ecosystem-card {

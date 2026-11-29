@@ -9,7 +9,7 @@ import {
   submitSelection,
   toggleWordSelection,
 } from './engine.ts';
-import { loadProgress, saveProgress } from './persistence.ts';
+import { loadProgress, publishHubStatus, saveProgress } from './persistence.ts';
 import { renderApp } from './render.ts';
 import { buildShareText, copyShareText, nativeShareText } from './share.ts';
 import {
@@ -29,6 +29,7 @@ const app = appRoot;
 
 let shuffleCounter = 0;
 let state = initializeState();
+publishHubStatus(state.progress);
 render();
 
 document.addEventListener('click', handleClick);

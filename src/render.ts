@@ -4,7 +4,9 @@ import {
   formatNextSundayCountdown,
   getActiveWeeklyBoard,
   getArchiveWeeklyBoards,
+  getWeekStartKey,
 } from './content/weekly.ts';
+import { isSolvedThisWeek, readGameStatus } from './gameStatus.ts';
 import {
   getBoardById,
   getNextLibraryBoard,
@@ -307,6 +309,27 @@ function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean): string {
   `;
 }
 
+/** After a weekly: the other weekly game (unless solved this week), the countdown, and the newsletter. */
+function renderAfterWeekly(now: Date): string {
+  const config = getPublisherConfig();
+  const sister = config.sisterGame;
+  const sisterDone = isSolvedThisWeek(readGameStatus(sister.id), getWeekStartKey(now));
+  return `
+    ${sisterDone
+      ? ''
+      : `<div class="sister-game">
+          <p>יש עוד חידת שבוע שמחכה לכם: <strong>${escapeHtml(sister.title)}</strong>.</p>
+          <a class="btn btn-gold" href="${escapeHtml(sister.weeklyUrl)}">לחידת השבוע של ${escapeHtml(sister.title)}</a>
+        </div>`}
+    <div class="weekly-countdown-box">
+      <strong>${escapeHtml(formatNextSundayCountdown(now))}</strong>
+      <span>הצטרפו לניוזלטר השבועי של ביטאון שירה כדי לקבל את החידה הבאה למייל.</span>
+      ${config.newsletterUrl
+        ? `<a class="btn btn-plain countdown-signup" href="${escapeHtml(config.newsletterUrl)}" target="_blank" rel="noopener noreferrer">שלחו לי את החידה הבאה</a>`
+        : ''}
+    </div>`;
+}
+
 function renderOutcome(
   board: BoardDefinition,
   session: BoardSession,
@@ -322,7 +345,7 @@ function renderOutcome(
     <section class="${cx('outcome-panel', won ? 'won' : 'lost')}">
       <div class="outcome-head">
         <span class="${cx('outcome-badge', won ? 'won' : 'lost')}">
-          ${won ? '✓ כל ארבע הקבוצות פוצחו!' : 'נגמרו הניסיונות — הנה כל ארבע הקבוצות'}
+          ${won ? '✓ כל ארבע השכבות פוצחו!' : 'נגמרו הניסיונות. הנה כל ארבע השכבות:'}
         </span>
         ${board.editorialNote ? `<blockquote class="editorial-note">${escapeHtml(board.editorialNote)}</blockquote>` : ''}
       </div>
@@ -340,12 +363,7 @@ function renderOutcome(
         ${shareNotice ? `<p class="share-notice" role="status">${escapeHtml(shareNotice)}</p>` : ''}
       </div>
 
-      ${board.isWeekly
-        ? `<div class="weekly-countdown-box">
-            <strong>${escapeHtml(formatNextSundayCountdown(now))}</strong>
-            <span>הצטרפו לניוזלטר השבועי של ביטאון שירה כדי לקבל את החידה הבאה למייל.</span>
-          </div>`
-        : ''}
+      ${board.isWeekly ? renderAfterWeekly(now) : ''}
 
       <div class="action-row">
         ${nextBoard

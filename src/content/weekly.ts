@@ -181,4 +181,14 @@ export function formatNextSundayCountdown(now: Date = new Date()): string {
   return `חידת השבוע הבאה נפתחת בעוד ${days} ימים (יום ראשון).`;
 }
 
+/** The latest publish weekday (Sunday) on or before today, Israel time, as YYYY-MM-DD. */
+export function getWeekStartKey(now: Date = new Date()): string {
+  const today = getIsraelDateKey(now);
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const back = (weekday - WEEKLY_PUBLISH_WEEKDAY + 7) % 7;
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - back);
+  return date.toISOString().slice(0, 10);
+}
+
 export const WEEKLY_BY_ID = new Map(WEEKLY_BOARDS.map((board) => [board.id, board]));

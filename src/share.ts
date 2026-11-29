@@ -1,0 +1,91 @@
+import { getPublisherConfig, resolveShareUrl } from './config/publisher.ts';
+import type { BoardDefinition, BoardSession, GroupTier } from './types.ts';
+
+const TIER_EMOJI: Record<GroupTier, string> = {
+  1: '🟨',
+  2: '🟩',
+  3: '🟦',
+  4: '🟪',
+};
+
+export function buildShareText(board: BoardDefinition, session: BoardSession): string {
+  const config = getPublisherConfig();
+  const titleLine = board.isWeekly
+    ? `ארבע על ארבע · ${board.publishDateLabel ?? 'חידת השבוע'}: "${board.title}"`
+    : `ארבע על ארבע · חידה ${board.order}: "${board.title}"`;
+
+  const gridLines = session.guesses.map((guess) =>
+    guess.tiers.map((tier) => TIER_EMOJI[tier]).join(''),
+  );
+
+  const mistakesUsed = 4 - session.mistakesLeft;
+  const summaryLine = session.status === 'won'
+    ? mistakesUsed === 0
+      ? 'פיצחתי בלי אף טעות!'
+      : mistakesUsed === 1
+        ? 'פיצחתי עם טעות אחת.'
+        : `פיצחתי עם ${mistakesUsed} טעויות.`
+    : `פיצחתי ${session.solvedGroupIds.length} מתוך 4 קבוצות.`;
+
+  const lines = [titleLine, ...gridLines, summaryLine];
+  const url = resolveShareUrl(config, Boolean(board.isWeekly));
+  if (url) {
+    lines.push(url);
+  } else {
+    lines.push(`מבית ${config.pressName}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function buildWhatsAppShareUrl(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function supportsNativeShare(): boolean {
+  try {
+    return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  } catch {
+    return false;
+  }
+}
+
+export async function nativeShareText(text: string): Promise<boolean> {
+  try {
+    if (!supportsNativeShare()) return false;
+    await navigator.share({ text });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function copyShareText(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to execCommand.
+  }
+  return fallbackCopy(text);
+}
+
+function fallbackCopy(text: string): boolean {
+  if (typeof document === 'undefined' || !document.body) return false;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let success = false;
+  try {
+    success = document.execCommand('copy');
+  } catch {
+    success = false;
+  }
+  document.body.removeChild(textarea);
+  return success;
+}

@@ -1,0 +1,19 @@
+{
+  "name": "arba",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/run-local-cli.mjs vite --port 5178",
+    "build": "node scripts/run-local-cli.mjs tsc -p tsconfig.json && node scripts/run-local-cli.mjs vite build",
+    "preview": "node scripts/run-local-cli.mjs vite preview --port 5178",
+    "validate:content": "node --import ./scripts/register-ts-loader.mjs scripts/validate-boards.ts",
+    "test": "npm run validate:content && node --import ./scripts/register-ts-loader.mjs tests/engine.test.ts && node --import ./scripts/register-ts-loader.mjs tests/validation.test.ts && node --import ./scripts/register-ts-loader.mjs tests/persistence.test.ts && node --import ./scripts/register-ts-loader.mjs tests/render.test.ts && node --import ./scripts/register-ts-loader.mjs tests/weeklyStreak.test.ts",
+    "og:render": "node scripts/render-og-image.mjs",
+    "package": "npm run build && node scripts/package-release.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^8.0.1"
+  }
+}

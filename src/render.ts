@@ -1,0 +1,421 @@
+import { getPublisherConfig } from './config/publisher.ts';
+import { LIBRARY_BOARDS } from './content/boards.ts';
+import {
+  formatNextSundayCountdown,
+  getActiveWeeklyBoard,
+  getArchiveWeeklyBoards,
+} from './content/weekly.ts';
+import {
+  getBoardById,
+  getNextLibraryBoard,
+  getSolvedGroups,
+  getUnsolvedGroups,
+} from './engine.ts';
+import { buildShareText, buildWhatsAppShareUrl, supportsNativeShare } from './share.ts';
+import { isSoundMuted } from './sound.ts';
+import {
+  GROUP_SIZE,
+  MAX_MISTAKES,
+  type AppState,
+  type BoardDefinition,
+  type BoardSession,
+  type GroupTier,
+  type WordGroup,
+} from './types.ts';
+import { cx, escapeHtml } from './utils.ts';
+import { formatWeeks, getCurrentWeeklyStreak, isWeeklyStreakAtRisk } from './weeklyStreak.ts';
+
+const TIER_CLASS: Record<GroupTier, string> = {
+  1: 'tier-gold',
+  2: 'tier-emerald',
+  3: 'tier-blue',
+  4: 'tier-plum',
+};
+
+const TIER_LABEL: Record<GroupTier, string> = {
+  1: 'שכבה ראשונה',
+  2: 'שכבה שנייה',
+  3: 'שכבה שלישית',
+  4: 'שכבה רביעית',
+};
+
+export function renderApp(state: AppState, now: Date = new Date()): string {
+  return `
+    <div class="app-shell">
+      ${renderHeader(state)}
+      <main class="main-layout">
+        ${state.view === 'help' ? renderHelp() : renderLibraryOrPlay(state, now)}
+      </main>
+    </div>
+  `;
+}
+
+function getLogoMarkup(size: number): string {
+  const baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const src = `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}bitaon-logo.png`;
+  return `<img class="bitaon-logo" src="${escapeHtml(src)}" alt="ביטאון שירה" width="${size}" height="${size}" />`;
+}
+
+function renderHeader(state: AppState): string {
+  const config = getPublisherConfig();
+  const completedCount = LIBRARY_BOARDS.filter((board) => state.progress.completedBoardIds.includes(board.id)).length;
+  const muted = isSoundMuted();
+
+  return `
+    <header class="topbar">
+      <div class="brand-cluster">
+        <button class="brand-link" data-action="nav-library" type="button">
+          ${getLogoMarkup(46)}
+          <span class="brand-text">
+            <span class="brand-press">${escapeHtml(config.pressName)}</span>
+            <strong>ארבע על ארבע</strong>
+          </span>
+        </button>
+      </div>
+
+      <nav class="nav-row" aria-label="ניווט ראשי">
+        <a class="nav-link" href="${escapeHtml(config.hubUrl)}">לכל המשחקים</a>
+        <button class="${cx('nav-button', state.view === 'library' && 'active')}" data-action="nav-library" type="button">כל החידות</button>
+        <button class="${cx('nav-button', state.view === 'help' && 'active')}" data-action="nav-help" type="button">איך משחקים?</button>
+        <button
+          class="sound-toggle"
+          data-action="toggle-sound"
+          type="button"
+          aria-label="${muted ? 'הפעלת צלילים' : 'השתקת צלילים'}"
+          title="${muted ? 'הפעלת צלילים' : 'השתקת צלילים'}"
+        >${muted ? '🔇' : '🔊'}</button>
+        <span class="progress-badge" aria-label="חידות שפוצחו">${completedCount}/${LIBRARY_BOARDS.length}</span>
+      </nav>
+    </header>
+  `;
+}
+
+function renderLibraryOrPlay(state: AppState, now: Date): string {
+  if (state.view === 'play' && state.progress.activeSession) {
+    const activeBoard = getBoardById(state.progress.activeSession.boardId, now);
+    if (activeBoard) return renderPlayView(state, activeBoard, state.progress.activeSession, now);
+  }
+  return renderLibrary(state, now);
+}
+
+function renderLibrary(state: AppState, now: Date): string {
+  const config = getPublisherConfig();
+  const weekly = getActiveWeeklyBoard(now);
+  const archive = getArchiveWeeklyBoards(now);
+  const weeklyDone = state.progress.completedBoardIds.includes(weekly.id);
+  const liveIssue = weekly.issueNumber ?? 1;
+  const currentStreak = getCurrentWeeklyStreak(state.progress.weeklyStreak, liveIssue);
+  const streakAtRisk = isWeeklyStreakAtRisk(state.progress.weeklyStreak, liveIssue);
+  const allLibraryDone = LIBRARY_BOARDS.every((board) => state.progress.completedBoardIds.includes(board.id));
+
+  return `
+    <section class="library-layout">
+      <article class="weekly-hero">
+        <div class="weekly-art" aria-hidden="true">
+          <div class="mini-grid">
+            <span class="m gold"></span><span class="m gold"></span><span class="m blue"></span><span class="m plum"></span>
+            <span class="m emerald"></span><span class="m blue"></span><span class="m gold"></span><span class="m emerald"></span>
+            <span class="m plum"></span><span class="m emerald"></span><span class="m plum"></span><span class="m blue"></span>
+            <span class="m blue"></span><span class="m plum"></span><span class="m gold"></span><span class="m emerald"></span>
+          </div>
+        </div>
+
+        <div class="weekly-copy">
+          <div class="weekly-pills">
+            <span class="weekly-tag">${escapeHtml(weekly.publishDateLabel ?? 'חידת השבוע')}</span>
+            <span class="weekly-press">${escapeHtml(config.pressName)}</span>
+            ${weeklyDone ? '<span class="weekly-done">✓ פוצחה השבוע</span>' : ''}
+            ${currentStreak > 0 ? `<span class="streak-tag">רצף: ${escapeHtml(formatWeeks(currentStreak))}</span>` : ''}
+          </div>
+          <h1>${escapeHtml(weekly.title)}</h1>
+          <p class="weekly-lead">16 מילים בעברית, 4 קבוצות סמויות של 4 מילים — ורק 4 טעויות מותרות. חידה חדשה בכל יום ראשון.</p>
+          ${streakAtRisk ? '<p class="streak-nudge">פתרו את חידת השבוע כדי לשמור על הרצף השבועי שלכם.</p>' : ''}
+
+          <div class="action-row">
+            <button class="btn btn-gold" data-action="start-weekly" type="button">
+              ${weeklyDone ? 'שחקו שוב בחידת השבוע' : 'לחידת השבוע ←'}
+            </button>
+          </div>
+        </div>
+      </article>
+
+      ${allLibraryDone
+        ? `<section class="all-done-banner">
+            <strong>פיצחתם את כל ${LIBRARY_BOARDS.length} חידות הספרייה!</strong>
+            <span>${escapeHtml(formatNextSundayCountdown(now))}</span>
+          </section>`
+        : ''}
+
+      ${archive.length > 0
+        ? `<section class="section-block">
+            <div class="section-head">
+              <h2>ארכיון חידות השבוע</h2>
+              <p>גיליונות קודמים מן המגזין והניוזלטר השבועי.</p>
+            </div>
+            <div class="boards-grid">
+              ${archive.map((board) => renderBoardCard(state, board)).join('')}
+            </div>
+          </section>`
+        : ''}
+
+      <section class="section-block">
+        <div class="section-head">
+          <h2>ספריית החידות</h2>
+          <p>שמונה לוחות עבריים — משירה ודימויים ועד ניקוד, שורשים וצירופים. בחרו כל חידה והתחילו מיד.</p>
+        </div>
+
+        <div class="boards-grid">
+          ${LIBRARY_BOARDS.map((board) => renderBoardCard(state, board)).join('')}
+        </div>
+      </section>
+
+      ${renderEcosystemCard('library')}
+    </section>
+  `;
+}
+
+function renderBoardCard(state: AppState, board: BoardDefinition): string {
+  const completed = state.progress.completedBoardIds.includes(board.id);
+  const isActive =
+    state.progress.activeSession?.boardId === board.id &&
+    state.progress.activeSession.status === 'playing';
+  const action = isActive ? 'continue-board' : 'start-board';
+  const label = board.isWeekly
+    ? (board.publishDateLabel ?? 'ארכיון שבועי')
+    : `חידה ${board.order}`;
+
+  return `
+    <button
+      class="${cx('board-card', completed && 'is-done', isActive && 'is-active')}"
+      data-action="${action}"
+      data-board-id="${board.id}"
+      type="button"
+    >
+      <div class="board-card-top">
+        <span class="board-card-num">${escapeHtml(label)}</span>
+        <span class="board-card-badge">${completed ? '✓ פוצחה' : escapeHtml(board.difficultyLabel)}</span>
+      </div>
+      <h3>${escapeHtml(board.title)}</h3>
+      <div class="board-card-dots" aria-hidden="true">
+        <span class="dot-t1"></span><span class="dot-t2"></span><span class="dot-t3"></span><span class="dot-t4"></span>
+      </div>
+      <span class="board-card-cta">${isActive ? 'ממשיכים ←' : completed ? 'שחקו שוב ←' : 'לפצח ←'}</span>
+    </button>
+  `;
+}
+
+function renderPlayView(
+  state: AppState,
+  board: BoardDefinition,
+  session: BoardSession,
+  now: Date,
+): string {
+  const solvedGroups = getSolvedGroups(board, session);
+  const unsolvedGroups = session.status === 'lost' ? getUnsolvedGroups(board, session) : [];
+  const nextBoard = !board.isWeekly ? getNextLibraryBoard(board.id) : null;
+  const boardKicker = board.isWeekly
+    ? (board.publishDateLabel ?? 'חידת השבוע')
+    : `חידה ${board.order} · ${board.difficultyLabel}`;
+  const selectedCount = session.selectedWords.length;
+
+  return `
+    <section class="play-layout">
+      <div class="play-nav">
+        <button class="back-btn" data-action="nav-library" type="button">→ לכל החידות</button>
+        <div class="mistakes-meter" aria-label="טעויות שנותרו: ${session.mistakesLeft} מתוך ${MAX_MISTAKES}">
+          <span class="mistakes-label">טעויות שנותרו</span>
+          <div class="mistakes-dots">
+            ${Array.from({ length: MAX_MISTAKES }, (_, index) =>
+              `<span class="${cx('mistake-dot', index < session.mistakesLeft && 'alive')}"></span>`,
+            ).join('')}
+          </div>
+        </div>
+      </div>
+
+      <article class="board-stage">
+        <header class="board-header">
+          <span class="board-kicker">${escapeHtml(boardKicker)}</span>
+          <h2>${escapeHtml(board.title)}</h2>
+          <p class="board-instruction">מצאו ארבע קבוצות של ארבע מילים הקשורות זו לזו.</p>
+        </header>
+
+        ${state.toast
+          ? `<div class="${cx('toast-banner', `tone-${state.toast.tone}`)}" role="status">${escapeHtml(state.toast.text)}</div>`
+          : ''}
+
+        ${solvedGroups.length > 0
+          ? `<div class="solved-stack">
+              ${solvedGroups.map((group) => renderSolvedBanner(group, false)).join('')}
+            </div>`
+          : ''}
+
+        ${unsolvedGroups.length > 0
+          ? `<div class="solved-stack revealed-stack">
+              ${unsolvedGroups.map((group) => renderSolvedBanner(group, true)).join('')}
+            </div>`
+          : ''}
+
+        ${session.status === 'playing'
+          ? `<div class="word-grid" role="group" aria-label="לוח 16 מילים">
+              ${session.remainingWords.map((word) => {
+                const selected = session.selectedWords.includes(word);
+                return `
+                  <button
+                    class="${cx('word-tile', selected && 'selected', selected && state.shakeSelection && 'shake')}"
+                    data-action="toggle-word"
+                    data-word="${escapeHtml(word)}"
+                    aria-pressed="${selected ? 'true' : 'false'}"
+                    type="button"
+                  >
+                    <span>${escapeHtml(word)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="board-controls">
+              <button class="btn btn-plain" data-action="shuffle-words" type="button">ערבוב</button>
+              <button
+                class="btn btn-plain"
+                data-action="clear-selection"
+                type="button"
+                ${selectedCount === 0 ? 'disabled' : ''}
+              >נקה בחירה</button>
+              <button
+                class="btn btn-gold"
+                data-action="submit-selection"
+                type="button"
+                ${selectedCount !== GROUP_SIZE ? 'disabled' : ''}
+              >בדוק (${selectedCount}/${GROUP_SIZE})</button>
+            </div>`
+          : renderOutcome(board, session, nextBoard, state.shareNotice, now)}
+      </article>
+    </section>
+  `;
+}
+
+function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean): string {
+  return `
+    <div class="${cx('solved-row', TIER_CLASS[group.tier], revealedOnLoss && 'was-missed')}">
+      <div class="solved-row-head">
+        <strong>${escapeHtml(group.title)}</strong>
+        <span class="tier-pill">${revealedOnLoss ? 'נחשפה' : escapeHtml(TIER_LABEL[group.tier])}</span>
+      </div>
+      <p class="solved-words">${escapeHtml(group.words.join(' · '))}</p>
+      ${group.note ? `<p class="solved-note">${escapeHtml(group.note)}</p>` : ''}
+    </div>
+  `;
+}
+
+function renderOutcome(
+  board: BoardDefinition,
+  session: BoardSession,
+  nextBoard: BoardDefinition | null,
+  shareNotice: string | null,
+  now: Date,
+): string {
+  const shareText = buildShareText(board, session);
+  const whatsappUrl = buildWhatsAppShareUrl(shareText);
+  const won = session.status === 'won';
+
+  return `
+    <section class="${cx('outcome-panel', won ? 'won' : 'lost')}">
+      <div class="outcome-head">
+        <span class="${cx('outcome-badge', won ? 'won' : 'lost')}">
+          ${won ? '✓ כל ארבע הקבוצות פוצחו!' : 'נגמרו הניסיונות — הנה כל ארבע הקבוצות'}
+        </span>
+        ${board.editorialNote ? `<blockquote class="editorial-note">${escapeHtml(board.editorialNote)}</blockquote>` : ''}
+      </div>
+
+      <div class="share-card">
+        <p class="share-title">שיתוף תוצאה (בלי ספוילר)</p>
+        <pre class="share-preview">${escapeHtml(shareText)}</pre>
+        <div class="action-row">
+          ${supportsNativeShare()
+            ? '<button class="btn btn-primary" data-action="native-share" type="button">שיתוף</button>'
+            : ''}
+          <button class="btn btn-primary" data-action="copy-share" type="button">העתקת תוצאה</button>
+          <a class="btn btn-whatsapp" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">שיתוף בוואטסאפ</a>
+        </div>
+        ${shareNotice ? `<p class="share-notice" role="status">${escapeHtml(shareNotice)}</p>` : ''}
+      </div>
+
+      ${board.isWeekly
+        ? `<div class="weekly-countdown-box">
+            <strong>${escapeHtml(formatNextSundayCountdown(now))}</strong>
+            <span>הצטרפו לניוזלטר השבועי של ביטאון שירה כדי לקבל את החידה הבאה למייל.</span>
+          </div>`
+        : ''}
+
+      <div class="action-row">
+        ${nextBoard
+          ? `<button class="btn btn-gold" data-action="start-board" data-board-id="${nextBoard.id}" type="button">לחידה הבאה: ${escapeHtml(nextBoard.title)} ←</button>`
+          : ''}
+        ${board.isWeekly
+          ? `<button class="btn btn-gold" data-action="start-board" data-board-id="${LIBRARY_BOARDS[0]!.id}" type="button">לספריית החידות ←</button>`
+          : ''}
+        <button class="btn btn-plain" data-action="start-board" data-board-id="${board.id}" type="button">שחקו שוב</button>
+        <button class="btn btn-plain" data-action="nav-library" type="button">לכל החידות</button>
+      </div>
+
+      ${renderEcosystemCard('outcome')}
+    </section>
+  `;
+}
+
+function renderEcosystemCard(placement: 'library' | 'outcome'): string {
+  const config = getPublisherConfig();
+  const logoSize = placement === 'library' ? 112 : 84;
+  const links: string[] = [];
+
+  if (config.publishingUrl) {
+    links.push(
+      `<a class="ecosystem-cta" href="${escapeHtml(config.publishingUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(config.publishingLabel)}</a>`,
+    );
+  }
+  if (config.magazineUrl) {
+    links.push(
+      `<a class="ecosystem-cta" href="${escapeHtml(config.magazineUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(config.magazineLabel)}</a>`,
+    );
+  }
+  if (config.newsletterUrl) {
+    links.push(
+      `<a class="ecosystem-cta" href="${escapeHtml(config.newsletterUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(config.newsletterLabel)}</a>`,
+    );
+  }
+
+  return `
+    <section class="${cx('ecosystem-card', placement)}">
+      <div class="ecosystem-logo-col">
+        ${getLogoMarkup(logoSize)}
+      </div>
+      <div class="ecosystem-main-col">
+        <div class="ecosystem-copy">
+          <span class="ecosystem-eyebrow">${escapeHtml(config.pressName)} · ${escapeHtml(config.tagline)}</span>
+          <h3>${escapeHtml(config.ecosystemHeading)}</h3>
+          <p>${escapeHtml(config.ecosystemBody)}</p>
+        </div>
+        ${links.length > 0 ? `<div class="ecosystem-actions">${links.join('')}</div>` : ''}
+      </div>
+    </section>
+  `;
+}
+
+function renderHelp(): string {
+  return `
+    <section class="help-panel">
+      <span class="board-kicker">ב־30 שניות</span>
+      <h2>איך משחקים בארבע על ארבע</h2>
+      <ul class="help-list">
+        <li>על הלוח מופיעות <strong>16 מילים</strong> שמתחלקות בדיוק לארבע קבוצות של ארבע מילים.</li>
+        <li>בחרו 4 מילים שיש ביניהן מכנה משותף (עולם משמעות, צירוף עברי, שורש, ניקוד, שירה ועוד) ולחצו <strong>בדוק</strong>.</li>
+        <li>זהירות ממלכודות: לפעמים מילה אחת נראית שייכת לשתי קבוצות שונות — אבל יש רק חלוקה אחת שלמה לכל הלוח.</li>
+        <li>אם 3 מילים נכונות ורק אחת לא שייכת, תקבלו רמז <strong>"כמעט!"</strong>.</li>
+        <li>מותרות עד <strong>4 טעויות</strong> בלוח. בכל יום ראשון נפתחת חידת שבוע חדשה.</li>
+      </ul>
+      <div class="action-row" style="margin-top: 22px;">
+        <button class="btn btn-gold" data-action="nav-library" type="button">בואו לשחק ←</button>
+      </div>
+    </section>
+  `;
+}

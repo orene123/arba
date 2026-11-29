@@ -23,3 +23,4 @@ npm run package # builds and writes release/arba-<timestamp>.zip for Hostinger
 ## Scheduling new Sunday puzzles
 
 Append a new entry to `WEEKLY_BOARDS` in [src/content/weekly.ts](./src/content/weekly.ts) with the next `issueNumber` and Sunday `publishAt` (`YYYY-MM-DD`, Israel time), run `npm test`, and redeploy with `npm run package`.
+# arba

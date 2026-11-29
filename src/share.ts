@@ -29,6 +29,9 @@ export function buildShareText(board: BoardDefinition, session: BoardSession): s
     : `פיצחתי ${session.solvedGroupIds.length} מתוך 4 שכבות.`;
 
   const lines = [titleLine, ...gridLines, summaryLine];
+  if (session.status === 'won' && session.ruleBonus === 'correct') {
+    lines.push('✦ וניחשתי גם את הכלל של השכבה האחרונה');
+  }
   const url = resolveShareUrl(config, Boolean(board.isWeekly));
   if (url) {
     lines.push(url);

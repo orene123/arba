@@ -2,9 +2,11 @@ import { currentTime } from './draftPreview.ts';
 import './style.css';
 import { getActiveWeeklyBoard } from './content/weekly.ts';
 import {
+  answerRuleBonus,
   clearSelection,
   createBoardSession,
   getBoardById,
+  isSessionInSync,
   markBoardCompleted,
   shuffleRemainingWords,
   submitSelection,
@@ -42,7 +44,7 @@ function initializeState(): AppState {
 
   if (isWeeklyDeepLink()) {
     const weekly = getActiveWeeklyBoard(now);
-    const existing = progress.activeSession?.boardId === weekly.id
+    const existing = progress.activeSession && isSessionInSync(weekly, progress.activeSession)
       ? progress.activeSession
       : createBoardSession(weekly);
     return {
@@ -55,8 +57,9 @@ function initializeState(): AppState {
     };
   }
 
+  const savedBoard = progress.activeSession ? getBoardById(progress.activeSession.boardId, now) : null;
   const validSession =
-    progress.activeSession && getBoardById(progress.activeSession.boardId, now)
+    progress.activeSession && savedBoard && isSessionInSync(savedBoard, progress.activeSession)
       ? progress.activeSession
       : null;
 
@@ -157,6 +160,20 @@ function handleClick(event: MouseEvent): void {
     };
   } else if (action === 'submit-selection') {
     handleSubmit();
+  } else if (action === 'rule-bonus-pick') {
+    const session = state.progress.activeSession;
+    const board = session ? getBoardById(session.boardId) : null;
+    const choice = target.dataset.choice;
+    if (!session || !board || !choice) return;
+    const nextSession = answerRuleBonus(board, session, choice);
+    if (nextSession === session) return;
+    if (nextSession.ruleBonus === 'correct') playGroupSolved(4);
+    else playWrongTone();
+    state = {
+      ...state,
+      shareNotice: null,
+      progress: saveProgress({ ...state.progress, activeSession: nextSession }),
+    };
   } else if (action === 'copy-share') {
     void handleCopyShare();
     return;

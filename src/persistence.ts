@@ -9,6 +9,7 @@ import {
   type GameProgress,
   type GroupTier,
   type GuessRecord,
+  type RuleBonusState,
   type WeeklyStreak,
 } from './types.ts';
 import { createEmptyWeeklyStreak, getCurrentWeeklyStreak } from './weeklyStreak.ts';
@@ -110,6 +111,8 @@ function normalizeWeeklyStreak(input: unknown): WeeklyStreak {
   return { lastIssueNumber, count, best };
 }
 
+const RULE_BONUS_STATES: RuleBonusState[] = ['correct', 'wrong'];
+
 function normalizeSession(input: unknown): BoardSession | null {
   if (!input || typeof input !== 'object') return null;
   const candidate = input as Record<string, unknown>;
@@ -135,6 +138,8 @@ function normalizeSession(input: unknown): BoardSession | null {
     ? candidate.guesses.map(normalizeGuess).filter((item): item is GuessRecord => item !== null)
     : [];
 
+  const ruleBonus = RULE_BONUS_STATES.find((value) => value === candidate.ruleBonus);
+
   return {
     boardId: candidate.boardId,
     remainingWords,
@@ -143,6 +148,7 @@ function normalizeSession(input: unknown): BoardSession | null {
     mistakesLeft,
     status,
     guesses,
+    ...(ruleBonus ? { ruleBonus } : {}),
   };
 }
 

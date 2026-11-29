@@ -1,5 +1,6 @@
-import { currentTime } from './draftPreview.ts';
+import { currentTime, IS_DRAFT_PREVIEW } from './draftPreview.ts';
 import { BOARD_BY_ID, LIBRARY_BOARDS } from './content/boards.ts';
+import { RULE_BONUS_LIVE, RULE_DECOYS } from './content/rule-decoys.ts';
 import { WEEKLY_BY_ID, getActiveWeeklyBoard, getPublishedWeeklyBoards } from './content/weekly.ts';
 import {
   GROUP_COUNT,
@@ -50,6 +51,57 @@ export function createBoardSession(board: BoardDefinition): BoardSession {
     status: 'playing',
     guesses: [],
   };
+}
+
+/**
+ * A saved in-progress session still fits its board: its words are exactly the
+ * words of the board's unsolved groups. False after a board's words are edited,
+ * so the player gets a fresh board instead of one that can't be finished.
+ */
+export function isSessionInSync(board: BoardDefinition, session: BoardSession): boolean {
+  if (session.boardId !== board.id) return false;
+  const groupIds = new Set(board.groups.map((group) => group.id));
+  if (!session.solvedGroupIds.every((id) => groupIds.has(id))) return false;
+  if (session.status !== 'playing') return true;
+  const expected = board.groups
+    .filter((group) => !session.solvedGroupIds.includes(group.id))
+    .flatMap((group) => group.words.map(normalizeWord))
+    .sort();
+  const actual = session.remainingWords.map(normalizeWord).sort();
+  return expected.length === actual.length && expected.every((word, idx) => word === actual[idx]);
+}
+
+export const RULE_BONUS_ENABLED = RULE_BONUS_LIVE || IS_DRAFT_PREVIEW;
+
+/** The group the rule bonus asks about: the last layer of a solved board, if it has decoys. */
+export function getRuleBonusGroup(
+  board: BoardDefinition,
+  session: BoardSession,
+  enabled: boolean = RULE_BONUS_ENABLED,
+): WordGroup | null {
+  if (!enabled || session.status !== 'won' || session.boardId !== board.id) return null;
+  const lastId = session.solvedGroupIds[session.solvedGroupIds.length - 1];
+  const group = board.groups.find((item) => item.id === lastId);
+  if (!group || !RULE_DECOYS[group.id]) return null;
+  return group;
+}
+
+/** The three choices for a group: its real rule and two decoys, in a fixed shuffled order. */
+export function getRuleBonusOptions(board: BoardDefinition, group: WordGroup): string[] {
+  const decoys = RULE_DECOYS[group.id] ?? [];
+  return shuffleSeeded([group.title, ...decoys], `${board.id}:rule:${group.id}`);
+}
+
+export function answerRuleBonus(
+  board: BoardDefinition,
+  session: BoardSession,
+  choice: string,
+  enabled: boolean = RULE_BONUS_ENABLED,
+): BoardSession {
+  const group = getRuleBonusGroup(board, session, enabled);
+  if (!group || session.ruleBonus) return session;
+  if (!getRuleBonusOptions(board, group).includes(choice)) return session;
+  return { ...session, ruleBonus: choice === group.title ? 'correct' : 'wrong' };
 }
 
 export function toggleWordSelection(session: BoardSession, word: string): BoardSession {

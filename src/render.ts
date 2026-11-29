@@ -13,6 +13,8 @@ import {
   getBoardById,
   getNextLibraryBoard,
   getSolvedGroups,
+  getRuleBonusGroup,
+  getRuleBonusOptions,
   getUnsolvedGroups,
 } from './engine.ts';
 import { buildShareText, buildWhatsAppShareUrl, supportsNativeShare } from './share.ts';
@@ -242,6 +244,8 @@ function renderPlayView(
 ): string {
   const solvedGroups = getSolvedGroups(board, session);
   const unsolvedGroups = session.status === 'lost' ? getUnsolvedGroups(board, session) : [];
+  const bonusGroup = getRuleBonusGroup(board, session);
+  const hiddenTitleId = bonusGroup && !session.ruleBonus ? bonusGroup.id : null;
   const nextBoard = !board.isWeekly ? getNextLibraryBoard(board.id) : null;
   const boardKicker = board.isWeekly
     ? (board.publishDateLabel ?? 'חידת השבוע')
@@ -275,7 +279,7 @@ function renderPlayView(
 
         ${solvedGroups.length > 0
           ? `<div class="solved-stack">
-              ${solvedGroups.map((group) => renderSolvedBanner(group, false)).join('')}
+              ${solvedGroups.map((group) => renderSolvedBanner(group, false, group.id === hiddenTitleId)).join('')}
             </div>`
           : ''}
 
@@ -324,15 +328,15 @@ function renderPlayView(
   `;
 }
 
-function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean): string {
+function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean, hideTitle = false): string {
   return `
     <div class="${cx('solved-row', TIER_CLASS[group.tier], revealedOnLoss && 'was-missed')}">
       <div class="solved-row-head">
-        <strong>${escapeHtml(group.title)}</strong>
+        <strong>${hideTitle ? 'מה הכלל? ✦' : escapeHtml(group.title)}</strong>
         <span class="tier-pill">${revealedOnLoss ? 'נחשפה' : escapeHtml(TIER_LABEL[group.tier])}</span>
       </div>
       <p class="solved-words">${escapeHtml(group.words.join(' · '))}</p>
-      ${group.note ? `<p class="solved-note">${escapeHtml(group.note)}</p>` : ''}
+      ${group.note && !hideTitle ? `<p class="solved-note">${escapeHtml(group.note)}</p>` : ''}
     </div>
   `;
 }
@@ -378,6 +382,8 @@ function renderOutcome(
         ${board.editorialNote ? `<blockquote class="editorial-note">${escapeHtml(board.editorialNote)}</blockquote>` : ''}
       </div>
 
+      ${renderRuleBonus(board, session)}
+
       <div class="share-card">
         <p class="share-title">שיתוף תוצאה (בלי ספוילר)</p>
         <pre class="share-preview">${escapeHtml(shareText)}</pre>
@@ -407,6 +413,35 @@ function renderOutcome(
       ${renderEcosystemCard('outcome')}
     </section>
   `;
+}
+
+/** After a solved board: pick the rule of the last layer from three, for a ✦. */
+function renderRuleBonus(board: BoardDefinition, session: BoardSession): string {
+  const group = getRuleBonusGroup(board, session);
+  if (!group) return '';
+  const words = escapeHtml(group.words.join(' · '));
+  const title = escapeHtml(group.title);
+
+  if (!session.ruleBonus) {
+    return `
+      <section class="rule-bonus" aria-label="שאלת בונוס">
+        <p class="rule-bonus-kicker">✦ שאלת בונוס</p>
+        <p class="rule-bonus-question">מה הכלל שמחבר את השכבה האחרונה?</p>
+        <p class="rule-bonus-words">${words}</p>
+        <div class="rule-bonus-options">
+          ${getRuleBonusOptions(board, group).map((option) => `
+            <button class="rule-bonus-option" data-action="rule-bonus-pick" data-choice="${escapeHtml(option)}" type="button">${escapeHtml(option)}</button>
+          `).join('')}
+        </div>
+      </section>`;
+  }
+
+  const correct = session.ruleBonus === 'correct';
+  return `
+    <section class="${cx('rule-bonus', correct ? 'done' : 'missed')}" role="status">
+      <p class="rule-bonus-kicker">${correct ? '✦ בול! גם את הכלל פיצחתם' : 'לא הפעם. הכלל של השכבה האחרונה:'}</p>
+      <p class="rule-bonus-answer"><strong>${title}</strong></p>
+    </section>`;
 }
 
 function renderEcosystemCard(placement: 'library' | 'outcome'): string {

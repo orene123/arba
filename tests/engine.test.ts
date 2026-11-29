@@ -10,7 +10,12 @@ import {
   shuffleRemainingWords,
   submitSelection,
   toggleWordSelection,
+  isSessionInSync,
+  answerRuleBonus,
+  getRuleBonusGroup,
+  getRuleBonusOptions,
 } from '../src/engine.ts';
+import type { BoardSession } from '../src/types.ts';
 
 const firstBoard = LIBRARY_BOARDS[0]!;
 
@@ -105,5 +110,64 @@ describe('engine', () => {
     assert.equal(progress.weeklyStreak.count, 1);
     const nextProgress = markBoardCompleted(progress, WEEKLY_BOARDS[1]!, dec8);
     assert.equal(nextProgress.weeklyStreak.count, 2);
+  });
+});
+
+describe('saved sessions after a board edit', () => {
+  const board = WEEKLY_BOARDS[0]!;
+
+  it('keeps a session that matches the board', () => {
+    assert.equal(isSessionInSync(board, createBoardSession(board)), true);
+  });
+
+  it('drops an in-progress session holding a word the board no longer has', () => {
+    const session = createBoardSession(board);
+    const stale = { ...session, remainingWords: [...session.remainingWords.slice(1), 'מילה-ישנה'] };
+    assert.equal(isSessionInSync(board, stale), false);
+  });
+
+  it('drops a session pointing at a group that no longer exists', () => {
+    const session = { ...createBoardSession(board), solvedGroupIds: ['no-such-group'] };
+    assert.equal(isSessionInSync(board, session), false);
+  });
+});
+
+describe('guess-the-rule bonus', () => {
+  const board = WEEKLY_BOARDS[0]!;
+
+  function solvedBoard(): BoardSession {
+    let session = createBoardSession(board);
+    for (const group of board.groups) {
+      for (const word of group.words) session = toggleWordSelection(session, word);
+      session = submitSelection(board, session).session;
+    }
+    return session;
+  }
+
+  it('asks about the last layer solved, with its real rule among three options', () => {
+    const session = solvedBoard();
+    const group = getRuleBonusGroup(board, session, true);
+    assert.equal(group?.id, board.groups[3]!.id);
+    const options = getRuleBonusOptions(board, group!);
+    assert.equal(options.length, 3);
+    assert.equal(options.includes(group!.title), true);
+    assert.deepEqual(getRuleBonusOptions(board, group!), options);
+  });
+
+  it('is not offered while playing, after a loss, or when switched off', () => {
+    assert.equal(getRuleBonusGroup(board, createBoardSession(board), true), null);
+    assert.equal(getRuleBonusGroup(board, { ...solvedBoard(), status: 'lost' }, true), null);
+    assert.equal(getRuleBonusGroup(board, solvedBoard(), false), null);
+  });
+
+  it('marks the real rule correct and a decoy wrong, once', () => {
+    const session = solvedBoard();
+    const group = getRuleBonusGroup(board, session, true)!;
+    const decoy = getRuleBonusOptions(board, group).find((option) => option !== group.title)!;
+    const right = answerRuleBonus(board, session, group.title, true);
+    assert.equal(right.ruleBonus, 'correct');
+    assert.equal(answerRuleBonus(board, right, decoy, true).ruleBonus, 'correct');
+    assert.equal(answerRuleBonus(board, session, decoy, true).ruleBonus, 'wrong');
+    assert.equal(answerRuleBonus(board, session, 'not an option', true).ruleBonus, undefined);
   });
 });

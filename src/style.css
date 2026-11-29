@@ -1102,3 +1102,78 @@ a {
     font-size: 1.3rem;
   }
 }
+
+/* ---------- "Guess the rule" bonus ---------- */
+
+.rule-bonus {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--deep);
+  color: var(--white);
+}
+
+.rule-bonus-kicker {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--gold);
+}
+
+.rule-bonus-question {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.rule-bonus-words {
+  margin: 0;
+  color: var(--deep-text);
+  font-size: 1.05rem;
+}
+
+.rule-bonus-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rule-bonus-option {
+  padding: 12px 16px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--white);
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.rule-bonus-option:hover {
+  border-color: var(--gold);
+  background: rgba(242, 176, 30, 0.12);
+}
+
+.rule-bonus-option:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.rule-bonus-answer {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.rule-bonus.missed .rule-bonus-kicker {
+  color: var(--deep-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rule-bonus-option { transition: none; }
+}

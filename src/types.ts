@@ -30,6 +30,9 @@ export interface GuessRecord {
   oneAway: boolean;
 }
 
+/** The "guess the rule" bonus after a solved board. Missing: not answered yet. */
+export type RuleBonusState = 'correct' | 'wrong';
+
 export interface BoardSession {
   boardId: string;
   remainingWords: string[];
@@ -38,6 +41,7 @@ export interface BoardSession {
   mistakesLeft: number;
   status: SessionStatus;
   guesses: GuessRecord[];
+  ruleBonus?: RuleBonusState;
 }
 
 export interface WeeklyStreak {

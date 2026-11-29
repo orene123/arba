@@ -37,7 +37,7 @@ const PUBLISHED_WEEKLY_BOARDS: BoardDefinition[] = [
         id: 'w1-g3',
         tier: 3,
         title: 'יוצרות צירוף טבעי עם "כבד / כבדה"',
-        words: ['גשם', 'שתיקה', 'שינה', 'אחריות'],
+        words: ['גשם', 'לב', 'ארוחה', 'אחריות'],
       },
       {
         id: 'w1-g4',

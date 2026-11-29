@@ -1,4 +1,5 @@
 import { LIBRARY_BOARDS } from './content/boards.ts';
+import { RULE_DECOYS } from './content/rule-decoys.ts';
 import {
   WEEKLY_BOARDS,
   WEEKLY_PUBLISH_WEEKDAY,
@@ -44,6 +45,14 @@ export function validateWeeklyBoards(
   }
 
   const libraryIds = new Set(libraryBoards.map((board) => board.id));
+  const libraryGroupIds = new Set(libraryBoards.flatMap((board) => board.groups.map((group) => group.id)));
+  for (const board of weeklyBoards) {
+    for (const group of board.groups) {
+      if (libraryGroupIds.has(group.id)) {
+        issues.push({ scope: `${board.id}:${group.id}`, message: 'Group id is also used on a library board (rule decoys are looked up by group id).' });
+      }
+    }
+  }
   const issueNumbers = new Set<number>();
   const publishDates = new Set<string>();
 
@@ -105,6 +114,7 @@ export function validateWeeklyBoards(
 function validateBoardCollection(boards: BoardDefinition[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const boardIds = new Set<string>();
+  const allGroupIds = new Set<string>();
 
   for (const board of boards) {
     if (boardIds.has(board.id)) {
@@ -128,6 +138,10 @@ function validateBoardCollection(boards: BoardDefinition[]): ValidationIssue[] {
         issues.push({ scope: `${board.id}:${group.id}`, message: 'Duplicate group id within board.' });
       }
       groupIds.add(group.id);
+      if (allGroupIds.has(group.id)) {
+        issues.push({ scope: `${board.id}:${group.id}`, message: 'Group id is used on another board (rule decoys are looked up by group id).' });
+      }
+      allGroupIds.add(group.id);
 
       if (!group.title.trim()) {
         issues.push({ scope: `${board.id}:${group.id}`, message: 'Missing group title.' });
@@ -139,6 +153,16 @@ function validateBoardCollection(boards: BoardDefinition[]): ValidationIssue[] {
         issues.push({ scope: `${board.id}:${group.id}`, message: `Duplicate group tier ${group.tier}.` });
       }
       tiers.add(group.tier);
+
+      const decoys = RULE_DECOYS[group.id];
+      if (!decoys || decoys.length !== 2) {
+        issues.push({ scope: `${board.id}:${group.id}`, message: 'Missing the two "guess the rule" decoys in content/rule-decoys.ts.' });
+      } else {
+        const options = [group.title, ...decoys].map((option) => option.trim());
+        if (options.some((option) => !option) || new Set(options).size !== 3) {
+          issues.push({ scope: `${board.id}:${group.id}`, message: 'Rule decoys must be non-empty, different from each other and from the group title.' });
+        }
+      }
 
       if (group.words.length !== GROUP_SIZE) {
         issues.push({ scope: `${board.id}:${group.id}`, message: `Expected ${GROUP_SIZE} words in group.` });

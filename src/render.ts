@@ -54,6 +54,7 @@ export function renderApp(state: AppState, now: Date = currentTime()): string {
       <main class="main-layout">
         ${state.view === 'help' ? renderHelp() : renderLibraryOrPlay(state, now)}
       </main>
+      <footer class="site-footer">© ${new Date().getFullYear()} ביטאון שירה. כל הזכויות שמורות.</footer>
     </div>
   `;
 }
@@ -347,19 +348,20 @@ function renderAfterWeekly(now: Date): string {
   const sister = config.sisterGame;
   const sisterDone = isSolvedThisWeek(readGameStatus(sister.id), getWeekStartKey(now));
   return `
-    ${sisterDone
-      ? ''
-      : `<div class="sister-game">
-          <p>יש עוד חידת שבוע שמחכה לכם: <strong>${escapeHtml(sister.title)}</strong>.</p>
-          <a class="btn btn-gold" href="${escapeHtml(sister.weeklyUrl)}">לחידת השבוע של ${escapeHtml(sister.title)}</a>
-        </div>`}
-    <div class="weekly-countdown-box">
-      <strong>${escapeHtml(formatNextSundayCountdown(now))}</strong>
-      <span>הצטרפו לניוזלטר השבועי של ביטאון שירה כדי לקבל את החידה הבאה למייל.</span>
+    <section class="next-weekly-card">
+      ${sisterDone
+        ? ''
+        : `<div class="sister-game">
+            <p>יש עוד חידת שבוע שמחכה לכם: <strong>${escapeHtml(sister.title)}</strong>.</p>
+            <a class="btn sister-btn" href="${escapeHtml(sister.weeklyUrl)}">לחידת השבוע של ${escapeHtml(sister.title)}</a>
+          </div>`}
+      <span class="next-weekly-kicker">החידה הבאה</span>
+      <h4>${escapeHtml(formatNextSundayCountdown(now).replace(/\.$/, ''))}</h4>
+      <p>רוצים לקבל אותה ישר למייל? הניוזלטר השבועי של ${escapeHtml(config.pressName)} מגיע עם החידה החדשה.</p>
       ${config.newsletterUrl
-        ? `<a class="btn btn-plain countdown-signup" href="${escapeHtml(config.newsletterUrl)}" target="_blank" rel="noopener noreferrer">שלחו לי את החידה הבאה</a>`
+        ? `<a class="btn btn-gold countdown-signup" href="${escapeHtml(config.newsletterUrl)}" target="_blank" rel="noopener noreferrer">שלחו לי את החידה הבאה</a>`
         : ''}
-    </div>`;
+    </section>`;
 }
 
 function renderOutcome(

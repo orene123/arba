@@ -14,7 +14,7 @@
  * RULE_BONUS_LIVE: the bonus always shows in the test build; set this to true
  * once the decoys have passed editorial review to show it on the live site.
  */
-export const RULE_BONUS_LIVE = false;
+export const RULE_BONUS_LIVE = true;
 
 export const RULE_DECOYS: Record<string, readonly [string, string]> = {
   // דף ראשון

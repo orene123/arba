@@ -61,6 +61,15 @@ function noIndexPlugin(): Plugin {
   };
 }
 
+/** Adds Cloudflare Web Analytics to production builds only (not dev or draft test builds). */
+function cloudflareAnalyticsPlugin(token: string): Plugin {
+  const snippet = `    <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${token}"}'></script><!-- End Cloudflare Web Analytics -->`;
+  return {
+    name: 'cloudflare-analytics',
+    transformIndexHtml: (html: string) => html.replace('</body>', `${snippet}\n  </body>`),
+  };
+}
+
 function basePathFrom(publicUrl: string): string {
   if (!publicUrl) return '/';
   const pathname = new URL(publicUrl).pathname;
@@ -69,10 +78,15 @@ function basePathFrom(publicUrl: string): string {
 
 export default ({ command, mode, isPreview }: { command: string; mode: string; isPreview?: boolean }): UserConfig => {
   const publicUrl = readEnvValue('VITE_GAME_PUBLIC_URL', mode);
+  const cfBeaconToken = readEnvValue('VITE_CF_BEACON_TOKEN', mode);
 
   return {
     base: command === 'build' || isPreview ? basePathFrom(publicUrl) : '/',
-    plugins: [socialMetaPlugin(publicUrl), ...(mode === 'drafts' ? [noIndexPlugin()] : [])],
+    plugins: [
+      socialMetaPlugin(publicUrl),
+      ...(mode === 'drafts' ? [noIndexPlugin()] : []),
+      ...(command === 'build' && mode === 'production' && cfBeaconToken ? [cloudflareAnalyticsPlugin(cfBeaconToken)] : []),
+    ],
     // The draft test build (`--mode drafts`) includes unpublished drafts; every
     // other build compiles this to false so the drafts are dropped entirely.
     define: { __DRAFT_PREVIEW__: JSON.stringify(mode === 'drafts') },

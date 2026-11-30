@@ -75,6 +75,10 @@ export interface AppState {
   toast: StatusToast | null;
   shakeSelection: boolean;
   shareNotice: string | null;
+  /** Group solved on the latest submit, so only that row plays the entry pop. */
+  lastSolvedGroupId?: string | null;
+  /** True on touch devices with navigator.share (the OS share sheet). */
+  canNativeShare?: boolean;
 }
 
 export interface ValidationIssue {

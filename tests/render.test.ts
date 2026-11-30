@@ -108,4 +108,48 @@ describe('render', () => {
     );
     assert.match(html, /איך משחקים בארבע כפול ארבע/);
   });
+
+  it('uses a fixed status slot, animates only the newest solved layer, and shows two touch share buttons', () => {
+    const board = WEEKLY_BOARDS[0]!;
+    let session = createBoardSession(board);
+    for (const word of board.groups[0].words) session = toggleWordSelection(session, word);
+    session = submitSelection(board, session).session;
+
+    const playingHtml = renderApp(
+      {
+        view: 'play',
+        progress: { ...createDefaultProgress(), activeSession: session },
+        activeBoardId: board.id,
+        toast: { tone: 'warn', text: 'שלוש מהן באותה שכבה. מילה אחת תועה.' },
+        shakeSelection: true,
+        shareNotice: null,
+        lastSolvedGroupId: null,
+      },
+      NOV_29,
+    );
+    assert.match(playingHtml, /board-status-slot/);
+    assert.match(playingHtml, /toast-banner tone-warn/);
+    assert.equal(playingHtml.includes('solved-row layer-1 is-new'), false);
+
+    // Finish the board and verify touch share renders two buttons without wa.me.
+    for (const group of board.groups.slice(1)) {
+      for (const word of group.words) session = toggleWordSelection(session, word);
+      session = submitSelection(board, session).session;
+    }
+    const touchOutcome = renderApp(
+      {
+        view: 'play',
+        progress: { ...createDefaultProgress(), activeSession: session },
+        activeBoardId: board.id,
+        toast: null,
+        shakeSelection: false,
+        shareNotice: null,
+        canNativeShare: true,
+      },
+      NOV_29,
+    );
+    assert.match(touchOutcome, /data-action="native-share"/);
+    assert.match(touchOutcome, /data-action="copy-share"/);
+    assert.equal(touchOutcome.includes('wa.me'), false);
+  });
 });

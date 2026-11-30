@@ -48,7 +48,9 @@ export function buildWhatsAppShareUrl(text: string): string {
 
 export function supportsNativeShare(): boolean {
   try {
-    return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false;
+    // Prefer the OS share sheet on touch devices; desktop keeps direct WhatsApp + copy.
+    return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   } catch {
     return false;
   }

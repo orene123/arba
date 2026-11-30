@@ -14,7 +14,7 @@ import {
 } from './engine.ts';
 import { loadProgress, publishHubStatus, saveProgress } from './persistence.ts';
 import { renderApp } from './render.ts';
-import { buildShareText, copyShareText, nativeShareText } from './share.ts';
+import { buildShareText, copyShareText, nativeShareText, supportsNativeShare } from './share.ts';
 import {
   playGroupSolved,
   playSoftTap,
@@ -54,6 +54,8 @@ function initializeState(): AppState {
       toast: null,
       shakeSelection: false,
       shareNotice: null,
+      lastSolvedGroupId: null,
+      canNativeShare: supportsNativeShare(),
     };
   }
 
@@ -63,7 +65,9 @@ function initializeState(): AppState {
       ? progress.activeSession
       : null;
 
-  const view: AppView = validSession ? 'play' : 'library';
+  // Only auto-resume an in-progress board; finished sessions open the library so
+  // clicking "לספריית החידות" from the hub doesn't drop returning players on an old result.
+  const view: AppView = validSession?.status === 'playing' ? 'play' : 'library';
   return {
     view,
     progress: validSession === progress.activeSession
@@ -73,6 +77,8 @@ function initializeState(): AppState {
     toast: null,
     shakeSelection: false,
     shareNotice: null,
+    lastSolvedGroupId: null,
+    canNativeShare: supportsNativeShare(),
   };
 }
 
@@ -109,10 +115,10 @@ function handleClick(event: MouseEvent): void {
     toggleSoundMuted();
   } else if (action === 'nav-library') {
     playSoftTap();
-    state = { ...state, view: 'library', toast: null, shakeSelection: false, shareNotice: null };
+    state = { ...state, view: 'library', toast: null, shakeSelection: false, shareNotice: null, lastSolvedGroupId: null };
   } else if (action === 'nav-help') {
     playSoftTap();
-    state = { ...state, view: 'help', toast: null, shakeSelection: false, shareNotice: null };
+    state = { ...state, view: 'help', toast: null, shakeSelection: false, shareNotice: null, lastSolvedGroupId: null };
   } else if (action === 'start-weekly') {
     playSoftTap();
     const weekly = getActiveWeeklyBoard();
@@ -122,7 +128,8 @@ function handleClick(event: MouseEvent): void {
     if (!boardId) return;
     playSoftTap();
     if (action === 'continue-board' && state.progress.activeSession?.boardId === boardId) {
-      state = { ...state, view: 'play', activeBoardId: boardId, toast: null, shakeSelection: false, shareNotice: null };
+      state = { ...state, view: 'play', activeBoardId: boardId, toast: null, shakeSelection: false, shareNotice: null, lastSolvedGroupId: null };
+      scrollToTop();
     } else {
       startBoard(boardId);
     }
@@ -135,6 +142,7 @@ function handleClick(event: MouseEvent): void {
       ...state,
       toast: null,
       shakeSelection: false,
+      lastSolvedGroupId: null,
       progress: saveProgress({ ...state.progress, activeSession: nextSession }),
     };
   } else if (action === 'clear-selection') {
@@ -145,6 +153,7 @@ function handleClick(event: MouseEvent): void {
       ...state,
       toast: null,
       shakeSelection: false,
+      lastSolvedGroupId: null,
       progress: saveProgress({ ...state.progress, activeSession: nextSession }),
     };
   } else if (action === 'shuffle-words') {
@@ -156,6 +165,7 @@ function handleClick(event: MouseEvent): void {
       ...state,
       toast: null,
       shakeSelection: false,
+      lastSolvedGroupId: null,
       progress: saveProgress({ ...state.progress, activeSession: nextSession }),
     };
   } else if (action === 'submit-selection') {
@@ -206,6 +216,14 @@ function handleKeyDown(event: KeyboardEvent): void {
   }
 }
 
+function scrollToTop(): void {
+  try {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch {
+    // Ignore in environments without scrollTo.
+  }
+}
+
 function startBoard(boardId: string): void {
   const board = getBoardById(boardId);
   if (!board) return;
@@ -217,8 +235,10 @@ function startBoard(boardId: string): void {
     toast: null,
     shakeSelection: false,
     shareNotice: null,
+    lastSolvedGroupId: null,
     progress: saveProgress({ ...state.progress, activeSession: session }),
   };
+  scrollToTop();
 }
 
 function handleSubmit(): void {
@@ -246,6 +266,7 @@ function handleSubmit(): void {
     if (outcome.won) {
       playVictoryChord();
       progress = { ...markBoardCompleted(progress, board), activeSession: nextSession };
+      scrollToTop();
     } else {
       playGroupSolved(nextSession.solvedGroupIds.length);
     }
@@ -256,11 +277,13 @@ function handleSubmit(): void {
         ? null
         : { tone: 'good', text: `מצוין! "${outcome.group.title}"` },
       shakeSelection: false,
+      lastSolvedGroupId: outcome.group.id,
     };
     return;
   }
 
   playWrongTone();
+  if (outcome.lost) scrollToTop();
   const toastText = outcome.lost
     ? 'נגמרו שלוש הטעויות. כל השכבות נחשפו למטה.'
     : outcome.kind === 'one-away'
@@ -272,6 +295,7 @@ function handleSubmit(): void {
     progress: saveProgress(progress),
     toast: outcome.lost ? null : { tone: 'warn', text: toastText },
     shakeSelection: !outcome.lost,
+    lastSolvedGroupId: null,
   };
 }
 

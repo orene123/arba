@@ -569,7 +569,6 @@ a {
   margin: 0 auto;
   display: grid;
   gap: 14px;
-  animation: fadeIn 180ms ease-out;
 }
 
 .play-nav {
@@ -659,6 +658,14 @@ a {
   color: var(--ink);
 }
 
+.board-status-slot {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
 .board-instruction {
   margin: 0;
   color: var(--ink-soft);
@@ -666,11 +673,12 @@ a {
 }
 
 .toast-banner {
-  padding: 11px 16px;
+  width: 100%;
+  padding: 9px 14px;
   border-radius: 12px;
   text-align: center;
   font-weight: 800;
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   animation: fadeIn 150ms ease-out;
 }
 
@@ -701,6 +709,9 @@ a {
   padding: 14px 18px;
   border-radius: 14px;
   text-align: center;
+}
+
+.solved-row.is-new {
   animation: solvedPop 240ms ease-out;
 }
 

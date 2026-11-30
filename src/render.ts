@@ -273,22 +273,25 @@ function renderPlayView(
         <header class="board-header">
           <span class="board-kicker">${escapeHtml(boardKicker)}</span>
           <h2>${escapeHtml(board.title)}</h2>
-          <p class="board-instruction">גלו את ארבע השכבות: בכל אחת ארבע מילים עם מכנה משותף.</p>
         </header>
 
-        ${state.toast
-          ? `<div class="${cx('toast-banner', `tone-${state.toast.tone}`)}" role="status">${escapeHtml(state.toast.text)}</div>`
+        ${session.status === 'playing'
+          ? `<div class="board-status-slot" aria-live="polite">
+              ${state.toast
+                ? `<div class="${cx('toast-banner', `tone-${state.toast.tone}`)}" role="status">${escapeHtml(state.toast.text)}</div>`
+                : '<p class="board-instruction">גלו את ארבע השכבות: בכל אחת ארבע מילים עם מכנה משותף.</p>'}
+            </div>`
           : ''}
 
         ${solvedGroups.length > 0
           ? `<div class="solved-stack">
-              ${solvedGroups.map((group) => renderSolvedBanner(group, false, group.id === hiddenTitleId)).join('')}
+              ${solvedGroups.map((group) => renderSolvedBanner(group, false, group.id === hiddenTitleId, group.id === state.lastSolvedGroupId)).join('')}
             </div>`
           : ''}
 
         ${unsolvedGroups.length > 0
           ? `<div class="solved-stack revealed-stack">
-              ${unsolvedGroups.map((group) => renderSolvedBanner(group, true)).join('')}
+              ${unsolvedGroups.map((group) => renderSolvedBanner(group, true, false, true)).join('')}
             </div>`
           : ''}
 
@@ -325,15 +328,15 @@ function renderPlayView(
                 ${selectedCount !== GROUP_SIZE ? 'disabled' : ''}
               >בדוק (${selectedCount}/${GROUP_SIZE})</button>
             </div>`
-          : renderOutcome(board, session, nextBoard, state.shareNotice, now)}
+          : renderOutcome(board, session, nextBoard, state.shareNotice, state.canNativeShare ?? supportsNativeShare(), now)}
       </article>
     </section>
   `;
 }
 
-function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean, hideTitle = false): string {
+function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean, hideTitle = false, animate = false): string {
   return `
-    <div class="${cx('solved-row', TIER_CLASS[group.tier], revealedOnLoss && 'was-missed')}">
+    <div class="${cx('solved-row', TIER_CLASS[group.tier], revealedOnLoss && 'was-missed', animate && 'is-new')}">
       <div class="solved-row-head">
         <strong>${hideTitle ? 'מה הכלל? ✦' : escapeHtml(group.title)}</strong>
         <span class="tier-pill">${revealedOnLoss ? 'נחשפה' : escapeHtml(TIER_LABEL[group.tier])}</span>
@@ -371,6 +374,7 @@ function renderOutcome(
   session: BoardSession,
   nextBoard: BoardDefinition | null,
   shareNotice: string | null,
+  canNativeShare: boolean,
   now: Date,
 ): string {
   const shareText = buildShareText(board, session);
@@ -392,11 +396,11 @@ function renderOutcome(
         <p class="share-title">שיתוף תוצאה (בלי ספוילר)</p>
         <pre class="share-preview">${escapeHtml(shareText)}</pre>
         <div class="action-row">
-          ${supportsNativeShare()
-            ? '<button class="btn btn-primary" data-action="native-share" type="button">שיתוף</button>'
-            : ''}
-          <button class="btn btn-primary" data-action="copy-share" type="button">העתקת תוצאה</button>
-          <a class="btn btn-whatsapp" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">שיתוף בוואטסאפ</a>
+          ${canNativeShare
+            ? `<button class="btn btn-primary" data-action="native-share" type="button">שיתוף התוצאה</button>
+               <button class="btn btn-plain" data-action="copy-share" type="button">העתקה</button>`
+            : `<button class="btn btn-primary" data-action="copy-share" type="button">העתקת תוצאה</button>
+               <a class="btn btn-whatsapp" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer">שיתוף בוואטסאפ</a>`}
         </div>
         ${shareNotice ? `<p class="share-notice" role="status">${escapeHtml(shareNotice)}</p>` : ''}
       </div>

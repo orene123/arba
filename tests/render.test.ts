@@ -73,17 +73,24 @@ describe('render', () => {
     assert.equal(shareText.includes(board.groups[0].title), false);
     assert.match(buildWhatsAppShareUrl(shareText), /^https:\/\/wa\.me\/\?text=/);
 
-    const html = renderApp(
-      {
-        view: 'play',
-        progress: { ...createDefaultProgress(), activeSession: session },
-        activeBoardId: board.id,
-        toast: null,
-        shakeSelection: false,
-        shareNotice: null,
-      },
-      NOV_29,
-    );
+    const resultState: AppState = {
+      view: 'play',
+      progress: { ...createDefaultProgress(), activeSession: session },
+      activeBoardId: board.id,
+      toast: null,
+      shakeSelection: false,
+      shareNotice: null,
+    };
+    const html = renderApp(resultState, NOV_29);
+    assert.match(html, /rule-bonus-option/);
+    assert.equal(html.includes('class="editorial-note"'), false);
+    for (const ruleBonus of ['correct', 'wrong'] as const) {
+      const answered = renderApp({
+        ...resultState,
+        progress: { ...resultState.progress, activeSession: { ...session, ruleBonus } },
+      }, NOV_29);
+      assert.match(answered, /rule-bonus-answer[\s\S]*class="editorial-note"/);
+    }
 
     assert.match(html, /כל ארבע השכבות פוצחו/);
     assert.match(html, /שיתוף בוואטסאפ/);

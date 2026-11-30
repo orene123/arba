@@ -1,3 +1,5 @@
+import { IS_DRAFT_PREVIEW } from '../draftPreview.ts';
+
 /**
  * Publisher & Ecosystem Configuration — ביטאון שירה
  */
@@ -69,7 +71,11 @@ export function getPublisherConfig(): PublisherConfig {
     publishingLabel: 'להוצאה לאור',
     publishingUrl: withUtm(publishingUrl, 'arba', 'publishing'),
     gamePublicUrl,
-    sisterGame: { id: 'find-the-rule', title: 'מצא את הכלל', weeklyUrl: '/find-the-rule/?mode=weekly' },
+    sisterGame: {
+      id: 'find-the-rule',
+      title: 'מצא את הכלל',
+      weeklyUrl: IS_DRAFT_PREVIEW ? '/find-the-rule-test/?mode=weekly' : '/find-the-rule/?mode=weekly',
+    },
   };
 }
 

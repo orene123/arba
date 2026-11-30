@@ -387,10 +387,12 @@ function renderOutcome(
         <span class="${cx('outcome-badge', won ? 'won' : 'lost')}">
           ${won ? '✓ כל ארבע השכבות פוצחו!' : 'נגמרו הניסיונות. הנה כל ארבע השכבות:'}
         </span>
-        ${board.editorialNote ? `<blockquote class="editorial-note">${escapeHtml(board.editorialNote)}</blockquote>` : ''}
       </div>
 
       ${renderRuleBonus(board, session)}
+      ${board.editorialNote && (session.ruleBonus || !getRuleBonusGroup(board, session))
+        ? `<blockquote class="editorial-note">${escapeHtml(board.editorialNote)}</blockquote>`
+        : ''}
 
       <div class="share-card">
         <p class="share-title">שיתוף תוצאה (בלי ספוילר)</p>

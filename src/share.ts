@@ -54,13 +54,16 @@ export function supportsNativeShare(): boolean {
   }
 }
 
-export async function nativeShareText(text: string): Promise<boolean> {
+export type NativeShareResult = 'shared' | 'cancelled' | 'failed';
+
+export async function nativeShareText(text: string): Promise<NativeShareResult> {
   try {
-    if (!supportsNativeShare()) return false;
+    if (!supportsNativeShare()) return 'failed';
     await navigator.share({ text });
-    return true;
-  } catch {
-    return false;
+    return 'shared';
+  } catch (error) {
+    // Closing the share sheet is a choice, not a failure: don't copy behind it.
+    return error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'failed';
   }
 }
 

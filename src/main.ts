@@ -297,8 +297,8 @@ async function handleNativeShare(): Promise<void> {
   const board = getBoardById(session.boardId);
   if (!board) return;
 
-  const shared = await nativeShareText(buildShareText(board, session));
-  if (!shared) {
+  const result = await nativeShareText(buildShareText(board, session));
+  if (result === 'failed') {
     await handleCopyShare();
   }
 }

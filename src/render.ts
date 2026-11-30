@@ -183,7 +183,7 @@ function renderLibrary(state: AppState, now: Date): string {
         ? `<section class="section-block">
             <div class="section-head">
               <h2>ארכיון חידות השבוע</h2>
-              <p>גיליונות קודמים מן המגזין והניוזלטר השבועי.</p>
+              <p>גיליונות קודמים מכתב העת והניוזלטר השבועי.</p>
             </div>
             <div class="boards-grid">
               ${archive.map((board) => renderBoardCard(state, board)).join('')}
@@ -247,7 +247,9 @@ function renderPlayView(
   const unsolvedGroups = session.status === 'lost' ? getUnsolvedGroups(board, session) : [];
   const bonusGroup = getRuleBonusGroup(board, session);
   const hiddenTitleId = bonusGroup && !session.ruleBonus ? bonusGroup.id : null;
-  const nextBoard = !board.isWeekly ? getNextLibraryBoard(board.id) : null;
+  const nextBoard = !board.isWeekly
+    ? getNextLibraryBoard(board.id)
+    : (LIBRARY_BOARDS.find((item) => !state.progress.completedBoardIds.includes(item.id)) ?? null);
   const boardKicker = board.isWeekly
     ? (board.publishDateLabel ?? 'חידת השבוע')
     : `חידה ${board.order} · ${board.difficultyLabel}`;
@@ -404,9 +406,6 @@ function renderOutcome(
       <div class="action-row">
         ${nextBoard
           ? `<button class="btn btn-gold" data-action="start-board" data-board-id="${nextBoard.id}" type="button">לחידה הבאה: ${escapeHtml(nextBoard.title)} ←</button>`
-          : ''}
-        ${board.isWeekly
-          ? `<button class="btn btn-gold" data-action="start-board" data-board-id="${LIBRARY_BOARDS[0]!.id}" type="button">לספריית החידות ←</button>`
           : ''}
         <button class="btn btn-plain" data-action="start-board" data-board-id="${board.id}" type="button">שחקו שוב</button>
         <button class="btn btn-plain" data-action="nav-library" type="button">לכל החידות</button>

@@ -161,7 +161,7 @@ export const LIBRARY_BOARDS: BoardDefinition[] = [
         id: 'b5-g3',
         tier: 3,
         title: 'יוצרות צירוף טבעי עם "עמוק / עמוקה"',
-        words: ['נשימה', 'חרטה', 'הבנה', 'משבר'],
+        words: ['נשימה', 'חרטה', 'הבנה', 'אמונה'],
       },
       {
         id: 'b5-g4',

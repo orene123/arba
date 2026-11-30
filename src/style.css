@@ -736,6 +736,12 @@ a {
   background: rgba(255, 255, 255, 0.55);
 }
 
+/* On the dark layers a light pill washes the text out; use a dark one. */
+.solved-row.layer-3 .tier-pill,
+.solved-row.layer-4 .tier-pill {
+  background: rgba(0, 0, 0, 0.28);
+}
+
 .solved-words {
   margin: 0;
   font-family: var(--font-display);
@@ -1215,4 +1221,39 @@ a {
   text-align: center;
   font-size: 0.85rem;
   color: var(--ink-soft);
+}
+
+/* Phones: keep the header controls on one line (as in מצא את הכלל). */
+@media (max-width: 520px) {
+  .topbar {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .topbar .nav-row {
+    gap: 5px;
+    flex-wrap: nowrap;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .topbar .nav-row .nav-button,
+  .topbar .nav-row .nav-link {
+    padding: 7px 9px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .topbar .sound-toggle {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+}
+
+/* The solved count is also on each library card; drop it where space runs out. */
+@media (max-width: 420px) {
+  .topbar .progress-badge {
+    display: none;
+  }
 }

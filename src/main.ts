@@ -170,6 +170,10 @@ function handleClick(event: MouseEvent): void {
     };
   } else if (action === 'submit-selection') {
     handleSubmit();
+  } else if (action === 'reveal-solution') {
+    playSoftTap();
+    state = { ...state, lossPause: null, toast: null, shakeSelection: false };
+    scrollToTop();
   } else if (action === 'rule-bonus-pick') {
     const session = state.progress.activeSession;
     const board = session ? getBoardById(session.boardId) : null;
@@ -236,6 +240,7 @@ function startBoard(boardId: string): void {
     shakeSelection: false,
     shareNotice: null,
     lastSolvedGroupId: null,
+    lossPause: null,
     progress: saveProgress({ ...state.progress, activeSession: session }),
   };
   scrollToTop();
@@ -283,9 +288,10 @@ function handleSubmit(): void {
   }
 
   playWrongTone();
-  if (outcome.lost) scrollToTop();
   const toastText = outcome.lost
-    ? 'נגמרו שלוש הטעויות. כל השכבות נחשפו למטה.'
+    ? outcome.kind === 'one-away'
+      ? 'שלוש מהן באותה שכבה, אבל זו הייתה הטעות השלישית.'
+      : 'לא בדיוק, וזו הייתה הטעות השלישית.'
     : outcome.kind === 'one-away'
       ? 'שלוש מהן באותה שכבה. מילה אחת תועה.'
       : 'לא בדיוק — נסו חיבור אחר.';
@@ -293,9 +299,13 @@ function handleSubmit(): void {
   state = {
     ...state,
     progress: saveProgress(progress),
-    toast: outcome.lost ? null : { tone: 'warn', text: toastText },
-    shakeSelection: !outcome.lost,
+    toast: { tone: 'warn', text: toastText },
+    shakeSelection: true,
     lastSolvedGroupId: null,
+    // Keep the board on screen for a moment; the solution opens on request.
+    lossPause: outcome.lost
+      ? { boardId: session.boardId, words: [...session.remainingWords], selected: [...session.selectedWords] }
+      : null,
   };
 }
 

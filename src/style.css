@@ -810,6 +810,17 @@ a {
   animation: gentleShake 340ms ease-out;
 }
 
+/* Last mistake: the board stays put, the guess stays lit, the rest dims. */
+.word-grid.is-over .word-tile:not(.selected) {
+  opacity: 0.55;
+}
+
+.word-grid.is-over .word-tile:hover:not(.selected) {
+  background: #f4f7fa;
+  border-color: #cbd7e2;
+  transform: none;
+}
+
 .board-controls {
   display: flex;
   flex-wrap: wrap;

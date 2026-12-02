@@ -244,7 +244,8 @@ function renderPlayView(
   now: Date,
 ): string {
   const solvedGroups = getSolvedGroups(board, session);
-  const unsolvedGroups = session.status === 'lost' ? getUnsolvedGroups(board, session) : [];
+  const lossPause = session.status === 'lost' && state.lossPause?.boardId === session.boardId ? state.lossPause : null;
+  const unsolvedGroups = session.status === 'lost' && !lossPause ? getUnsolvedGroups(board, session) : [];
   const bonusGroup = getRuleBonusGroup(board, session);
   const hiddenTitleId = bonusGroup && !session.ruleBonus ? bonusGroup.id : null;
   const nextBoard = !board.isWeekly
@@ -275,7 +276,7 @@ function renderPlayView(
           <h2>${escapeHtml(board.title)}</h2>
         </header>
 
-        ${session.status === 'playing'
+        ${session.status === 'playing' || lossPause
           ? `<div class="board-status-slot" aria-live="polite">
               ${state.toast
                 ? `<div class="${cx('toast-banner', `tone-${state.toast.tone}`)}" role="status">${escapeHtml(state.toast.text)}</div>`
@@ -328,10 +329,26 @@ function renderPlayView(
                 ${selectedCount !== GROUP_SIZE ? 'disabled' : ''}
               >בדוק (${selectedCount}/${GROUP_SIZE})</button>
             </div>`
-          : renderOutcome(board, session, nextBoard, state.shareNotice, state.canNativeShare ?? supportsNativeShare(), now)}
+          : lossPause
+            ? renderLossPause(lossPause, state.shakeSelection)
+            : renderOutcome(board, session, nextBoard, state.shareNotice, state.canNativeShare ?? supportsNativeShare(), now)}
       </article>
     </section>
   `;
+}
+
+/** The board as it stood at the last mistake, with one way forward: the solution. */
+function renderLossPause(pause: { words: string[]; selected: string[] }, shake: boolean): string {
+  return `
+    <div class="word-grid is-over" role="group" aria-label="הלוח בסוף המשחק">
+      ${pause.words.map((word) => {
+        const selected = pause.selected.includes(word);
+        return `<div class="${cx('word-tile', selected && 'selected', selected && shake && 'shake')}"><span>${escapeHtml(word)}</span></div>`;
+      }).join('')}
+    </div>
+    <div class="board-controls loss-controls">
+      <button class="btn btn-gold" data-action="reveal-solution" type="button">הצגת הפתרון</button>
+    </div>`;
 }
 
 function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean, hideTitle = false, animate = false): string {

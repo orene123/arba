@@ -54,7 +54,10 @@ export function renderApp(state: AppState, now: Date = currentTime()): string {
       <main class="main-layout">
         ${state.view === 'help' ? renderHelp(state) : renderLibraryOrPlay(state, now)}
       </main>
-      <footer class="site-footer">© ${new Date().getFullYear()} ביטאון שירה. כל הזכויות שמורות.</footer>
+      <footer class="site-footer">
+        <p>© ${new Date().getFullYear()} ביטאון שירה. כל הזכויות שמורות.</p>
+        <div><a dir="ltr" href="mailto:bitaon@poetry.co.il">bitaon@poetry.co.il</a></div>
+      </footer>
     </div>
   `;
 }
@@ -333,6 +336,7 @@ function renderPlayView(
             ? renderLossPause(lossPause, state.shakeSelection)
             : renderOutcome(board, session, nextBoard, state.shareNotice, state.canNativeShare ?? supportsNativeShare(), now)}
       </article>
+      ${session.status === 'playing' || lossPause ? renderEcosystemCard('outcome') : ''}
     </section>
   `;
 }
@@ -364,19 +368,36 @@ function renderSolvedBanner(group: WordGroup, revealedOnLoss: boolean, hideTitle
   `;
 }
 
-/** After a weekly: the other weekly game (unless solved this week), the countdown, and the newsletter. */
+/** After a weekly: unsolved sister weekly games, the countdown, and the newsletter. */
 function renderAfterWeekly(now: Date): string {
   const config = getPublisherConfig();
-  const sister = config.sisterGame;
-  const sisterDone = isSolvedThisWeek(readGameStatus(sister.id), getWeekStartKey(now));
+  const today = getIsraelDateKey(now);
+  const weekStart = getWeekStartKey(now);
+  const unsolved = config.sisterGames.filter(
+    (g) => (!g.startsAt || today >= g.startsAt) && !isSolvedThisWeek(readGameStatus(g.id), weekStart),
+  );
+  const sisterBlock =
+    unsolved.length === 0
+      ? ''
+      : unsolved.length === 1
+        ? `<div class="sister-game">
+            <p>יש עוד חידת שבוע שמחכה לכם: <strong>${escapeHtml(unsolved[0]!.title)}</strong>.</p>
+            <a class="btn sister-btn" href="${escapeHtml(unsolved[0]!.weeklyUrl)}">לחידת השבוע של ${escapeHtml(unsolved[0]!.title)}</a>
+          </div>`
+        : `<div class="sister-game">
+            <p>עוד חידות שבוע שמחכות לכם:</p>
+            <div class="action-row">
+              ${unsolved
+                .map(
+                  (g) =>
+                    `<a class="btn sister-btn" href="${escapeHtml(g.weeklyUrl)}">לחידת השבוע של ${escapeHtml(g.title)}</a>`,
+                )
+                .join('')}
+            </div>
+          </div>`;
   return `
     <section class="next-weekly-card">
-      ${sisterDone
-        ? ''
-        : `<div class="sister-game">
-            <p>יש עוד חידת שבוע שמחכה לכם: <strong>${escapeHtml(sister.title)}</strong>.</p>
-            <a class="btn sister-btn" href="${escapeHtml(sister.weeklyUrl)}">לחידת השבוע של ${escapeHtml(sister.title)}</a>
-          </div>`}
+      ${sisterBlock}
       <span class="next-weekly-kicker">החידה הבאה</span>
       <h4>${escapeHtml(formatNextSundayCountdown(now).replace(/\.$/, ''))}</h4>
       <p>רוצים לקבל אותה ישר למייל? הניוזלטר השבועי של ${escapeHtml(config.pressName)} מגיע עם החידה החדשה.</p>

@@ -1300,6 +1300,22 @@ a {
   text-align: center;
   font-size: 0.85rem;
   color: var(--ink-soft);
+  display: grid;
+  gap: 4px;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer a {
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-footer a:hover {
+  text-decoration: underline;
 }
 
 /* Phones: keep the header controls on one line (as in מצא את הכלל). */

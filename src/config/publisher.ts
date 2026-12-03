@@ -20,6 +20,8 @@ export interface PublisherConfig {
   gamePublicUrl: string;
   /** The other weekly game, offered after this one's weekly is done. */
   sisterGame: { id: string; title: string; weeklyUrl: string };
+  /** All other weekly games in the suite (optional `startsAt` gates unreleased weeklies). */
+  sisterGames: ReadonlyArray<{ id: string; title: string; weeklyUrl: string; startsAt?: string }>;
 }
 
 /**
@@ -76,6 +78,19 @@ export function getPublisherConfig(): PublisherConfig {
       title: 'מצא את הכלל',
       weeklyUrl: IS_DRAFT_PREVIEW ? '/find-the-rule-test/?mode=weekly' : '/find-the-rule/?mode=weekly',
     },
+    sisterGames: [
+      {
+        id: 'find-the-rule',
+        title: 'מצא את הכלל',
+        weeklyUrl: IS_DRAFT_PREVIEW ? '/find-the-rule-test/?mode=weekly' : '/find-the-rule/?mode=weekly',
+      },
+      {
+        id: 'target-word',
+        title: 'מילת מטרה',
+        weeklyUrl: IS_DRAFT_PREVIEW ? '/target-word-test/?mode=weekly' : '/target-word/?mode=weekly',
+        startsAt: '2026-12-13',
+      },
+    ],
   };
 }
 

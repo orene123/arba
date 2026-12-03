@@ -118,7 +118,14 @@ function handleClick(event: MouseEvent): void {
     state = { ...state, view: 'library', toast: null, shakeSelection: false, shareNotice: null, lastSolvedGroupId: null };
   } else if (action === 'nav-help') {
     playSoftTap();
-    state = { ...state, view: 'help', toast: null, shakeSelection: false, shareNotice: null, lastSolvedGroupId: null };
+    state = { ...state, view: 'help', toast: null, shakeSelection: false, shareNotice: null, lastSolvedGroupId: null, demoOpen: false };
+  } else if (action === 'open-demo') {
+    // Swap the one-line button for the video and start it inside this tap, so browsers allow playback.
+    playSoftTap();
+    state = { ...state, demoOpen: true };
+    render();
+    void app.querySelector<HTMLVideoElement>('.demo-video video')?.play().catch(() => {});
+    return;
   } else if (action === 'start-weekly') {
     playSoftTap();
     const weekly = getActiveWeeklyBoard();

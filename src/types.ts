@@ -79,6 +79,8 @@ export interface AppState {
   lastSolvedGroupId?: string | null;
   /** True on touch devices with navigator.share (the OS share sheet). */
   canNativeShare?: boolean;
+  /** Help page: the demo video is shown (and playing) only after the reader taps "watch". */
+  demoOpen?: boolean;
   /** Right after the last mistake: the board as it was, until the player asks for the solution. */
   lossPause?: { boardId: string; words: string[]; selected: string[] } | null;
 }

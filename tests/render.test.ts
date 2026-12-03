@@ -159,4 +159,14 @@ describe('render', () => {
     assert.match(touchOutcome, /data-action="copy-share"/);
     assert.equal(touchOutcome.includes('wa.me'), false);
   });
+
+  it('keeps the help page compact: the demo video appears only after the reader asks for it', () => {
+    const state: AppState = { view: 'help', progress: createDefaultProgress(), activeBoardId: null, toast: null, shakeSelection: false, shareNotice: null };
+    const closed = renderApp(state, NOV_29);
+    assert.match(closed, /data-action="open-demo"/);
+    assert.equal(/<video/.test(closed), false);
+    const open = renderApp({ ...state, demoOpen: true }, NOV_29);
+    assert.match(open, /<video[^>]*src="[^"]*demo\.mp4\?v=[^"]+"/);
+    assert.equal(/\sloop|autoplay/.test(open), false);
+  });
 });

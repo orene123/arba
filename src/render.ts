@@ -52,7 +52,7 @@ export function renderApp(state: AppState, now: Date = currentTime()): string {
     <div class="app-shell">
       ${renderHeader(state)}
       <main class="main-layout">
-        ${state.view === 'help' ? renderHelp() : renderLibraryOrPlay(state, now)}
+        ${state.view === 'help' ? renderHelp(state) : renderLibraryOrPlay(state, now)}
       </main>
       <footer class="site-footer">© ${new Date().getFullYear()} ביטאון שירה. כל הזכויות שמורות.</footer>
     </div>
@@ -506,11 +506,38 @@ function renderEcosystemCard(placement: 'library' | 'outcome'): string {
   `;
 }
 
-function renderHelp(): string {
+/**
+ * Help page demo: a one-line "watch" button, so the rules stay right under the title for readers
+ * who only want to re-check them. Tapping it shows the video and plays it once (no sound, no loop).
+ */
+// Bump when demo.mp4 / demo-poster.webp are re-recorded: the server lets browsers cache them for a
+// day, so a new version needs a new address or returning visitors keep seeing the old video.
+const DEMO_VERSION = '2';
+
+function renderDemoVideo(open: boolean): string {
+  const baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  if (!open) {
+    return `
+      <button class="demo-open" data-action="open-demo" type="button">
+        <span class="demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span>צפו בהדגמה קצרה</span>
+        <span class="demo-length">35 שניות</span>
+      </button>`;
+  }
+  return `
+    <figure class="demo-video">
+      <video src="${base}demo.mp4?v=${DEMO_VERSION}" poster="${base}demo-poster.webp?v=${DEMO_VERSION}" controls muted playsinline preload="auto" width="390" height="700"
+        aria-label="הדגמה קצרה של המשחק, עם כיתוב בכל שלב"></video>
+    </figure>`;
+}
+
+function renderHelp(state: AppState): string {
   return `
     <section class="help-panel">
       <span class="board-kicker">ב־30 שניות</span>
       <h2>איך משחקים בארבע כפול ארבע</h2>
+      ${renderDemoVideo(state.demoOpen === true)}
       <ul class="help-list">
         <li>על הלוח מופיעות <strong>16 מילים</strong> שמתחלקות בדיוק לארבע קבוצות של ארבע מילים.</li>
         <li>בחרו 4 מילים שיש ביניהן מכנה משותף (עולם משמעות, צירוף עברי, שורש, ניקוד, שירה ועוד) ולחצו <strong>בדוק</strong>.</li>
